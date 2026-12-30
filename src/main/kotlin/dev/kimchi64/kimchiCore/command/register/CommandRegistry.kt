@@ -2,7 +2,6 @@ package dev.kimchi64.kimchiCore.command.register
 
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
-import com.mojang.brigadier.context.CommandContext
 import dev.kimchi64.kimchiCore.command.KimchiCommand
 import dev.kimchi64.kimchiCore.command.annotation.CommandPermission
 import dev.kimchi64.kimchiCore.command.annotation.PlayerOnlyCommand
@@ -19,6 +18,7 @@ import org.bukkit.plugin.java.JavaPlugin
 
 private const val COMMAND_SUCCESS = 1
 private const val COMMAND_FAILURE = 0
+private const val ARGUMENTS = "args"
 
 /**
  * コマンドの登録処理を司るクラス．
@@ -63,7 +63,7 @@ class CommandRegistry(
      *
      * @param kimchiCommand コマンドを実装した [KimchiCommand] の継承クラス
      */
-    private fun buildLiteral(kimchiCommand: KimchiCommand): LiteralArgumentBuilder<CommandSourceStack> {
+    internal fun buildLiteral(kimchiCommand: KimchiCommand): LiteralArgumentBuilder<CommandSourceStack> {
         var literal = Commands.literal(kimchiCommand.name)
 
         kimchiCommand::class
@@ -84,36 +84,31 @@ class CommandRegistry(
 
         literal =
             literal.executes { ctx ->
-                executeCommand(kimchiCommand, ctx)
+                executeCommand(kimchiCommand, ctx.source, emptyList())
             }
 
         literal =
             literal.then(
                 Commands
-                    .argument("args", StringArgumentType.greedyString())
+                    .argument(ARGUMENTS, StringArgumentType.greedyString())
                     .suggests { ctx, builder ->
-                        val input = ctx.input
-                        val parts = input.removePrefix("/").split(" ")
-                        val commandDepth = countCommandDepth(kimchiCommand, parts)
-                        val args = parts.drop(commandDepth)
+                        val args = builder.remaining.split(" ")
                         val currentArg = args.lastOrNull() ?: ""
 
                         val suggestionContext =
                             SuggestionContext(
                                 source = ctx.source,
-                                input = input,
+                                input = ctx.input,
                                 args = args,
                                 currentArg = currentArg,
                             )
 
-                        val suggestions = kimchiCommand.suggest(suggestionContext)
-                        suggestions.forEach { suggestion ->
-                            builder.suggest(suggestion)
-                        }
-
-                        builder.buildFuture()
+                        // The greedy argument spans every word, so without the offset a suggestion would replace all of them.
+                        val lastWord = builder.createOffset(builder.input.length - currentArg.length)
+                        kimchiCommand.suggest(suggestionContext).forEach { lastWord.suggest(it) }
+                        lastWord.buildFuture()
                     }.executes { ctx ->
-                        executeCommand(kimchiCommand, ctx)
+                        executeCommand(kimchiCommand, ctx.source, StringArgumentType.getString(ctx, ARGUMENTS).split(" "))
                     },
             )
 
@@ -124,14 +119,15 @@ class CommandRegistry(
      * 実際のコマンドを Paper で実行する処理．
      *
      * @param kimchiCommand コマンドを実装した [KimchiCommand] の継承クラス
-     * @param ctx コマンドのコンテキスト情報を持つ [CommandContext]
+     * @param source コマンドの実行元
+     * @param args サブコマンド名を除いた引数
      * @return コマンドの結果．成功 - [COMMAND_SUCCESS], 失敗 - [COMMAND_FAILURE]
      */
     private fun executeCommand(
         kimchiCommand: KimchiCommand,
-        ctx: CommandContext<CommandSourceStack>,
+        source: CommandSourceStack,
+        args: List<String>,
     ): Int {
-        val source = ctx.source
         val sender = source.sender
 
         val isPlayerOnly =
@@ -147,50 +143,16 @@ class CommandRegistry(
             return COMMAND_FAILURE
         }
 
-        val input = ctx.input
-        val parts = input.removePrefix("/").split(" ")
-
-        val commandDepth = countCommandDepth(kimchiCommand, parts)
-        val args = parts.drop(commandDepth).toTypedArray()
-
         val context =
             KimchiCommandContext(
                 source = source,
-                args = args,
+                args = args.toTypedArray(),
             )
 
         val result = kimchiCommand.execute(context)
         handleResult(result, sender)
 
         return COMMAND_SUCCESS
-    }
-
-    /**
-     * コマンドの深さを計算する．
-     *
-     * 例えば，/money add -> depth = 2, /money -> depth = 1 となる．
-     *
-     * @param kimchiCommand コマンドを実装した [KimchiCommand] の継承クラス
-     * @param parts コマンドの各パーツを持つ配列
-     * @return コマンドの深さに対応した数値
-     */
-    private fun countCommandDepth(
-        kimchiCommand: KimchiCommand,
-        parts: List<String>,
-    ): Int {
-        var depth = 1
-        var currentSubcommands = kimchiCommand.subcommands
-        for (i in 1 until parts.size) {
-            val matchingSubcommand = currentSubcommands.find { it.name == parts[i] }
-            if (matchingSubcommand != null) {
-                depth++
-                currentSubcommands = matchingSubcommand.subcommands
-            } else {
-                break
-            }
-        }
-
-        return depth
     }
 
     /**

@@ -18,7 +18,7 @@ class KimchiWarpDeleteCommand(
     override fun execute(context: KimchiCommandContext): CommandResult {
         val player = context.playerOrThrow
         val warpName =
-            context.args.getOrNull(1)
+            context.args.getOrNull(0)
                 ?: return CommandResult.Failure.InvalidArgument("/warp delete <拠点名>")
 
         return when (val result = warpPointRepository.deleteByOwnerAndName(player.uniqueId, warpName)) {

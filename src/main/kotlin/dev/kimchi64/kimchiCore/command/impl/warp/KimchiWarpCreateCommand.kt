@@ -19,7 +19,7 @@ class KimchiWarpCreateCommand(
     override fun execute(context: KimchiCommandContext): CommandResult {
         val player = context.playerOrThrow
         val warpName =
-            context.args.getOrNull(1)
+            context.args.getOrNull(0)
                 ?: return CommandResult.Failure.InvalidArgument("/warp create <拠点名>")
 
         if (warpName.length > 32) {
