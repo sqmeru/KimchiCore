@@ -19,10 +19,6 @@ class PlayerWorldTeleportListener : Listener {
 
         val titleItem: Triple<String, String, NamedTextColor> =
             when (world.name) {
-                confinedWorld.pvp.name -> {
-                    Triple("PvP ワールド", "PvP/アイテムロストなしのバトル型コンテンツ", NamedTextColor.LIGHT_PURPLE)
-                }
-
                 confinedWorld.life.name -> {
                     Triple("生活ワールド", "家を建てたり，町を作ったりできる生活型コンテンツ", NamedTextColor.AQUA)
                 }

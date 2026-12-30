@@ -7,7 +7,6 @@ import org.lyralis.runeCore.config.model.DistanceTier
 import org.lyralis.runeCore.config.model.LifeWorld
 import org.lyralis.runeCore.config.model.PluginConfig
 import org.lyralis.runeCore.config.model.PoolConfig
-import org.lyralis.runeCore.config.model.PvPWorld
 import org.lyralis.runeCore.config.model.ResourceEndWorld
 import org.lyralis.runeCore.config.model.ResourceNetherWorld
 import org.lyralis.runeCore.config.model.ResourceWorld
@@ -137,11 +136,6 @@ object ConfigManager {
                 ResourceEndWorld(
                     name = config.getString("world.resourceEnd.name", "world_resource_end")!!,
                     crossWorldCost = config.getInt("world.resourceEnd.crossWorldCost", 200),
-                ),
-            pvp =
-                PvPWorld(
-                    name = config.getString("world.pvp.name", "world_pvp")!!,
-                    crossWorldCost = config.getInt("world.pvp.crossWorldCost", 0),
                 ),
         )
 }

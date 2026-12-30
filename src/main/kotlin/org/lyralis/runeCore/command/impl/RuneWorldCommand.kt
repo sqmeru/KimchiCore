@@ -110,8 +110,6 @@ class RuneWorldCommand(
                                     "§7料金: §6$cost Rune",
                                     "",
                                     when (entry.worldName) {
-                                        confinedWorld.pvp.name ->
-                                            "§dPvP あり・アイテムロストなしのバトル型コンテンツです。"
                                         confinedWorld.life.name ->
                                             "§b家を建てたり，町を作ったりできる生活型コンテンツです。"
                                         else ->
@@ -271,14 +269,6 @@ class RuneWorldCommand(
                 worldName = worldConfig.resourceEnd.name,
                 crossWorldCost = worldConfig.resourceEnd.crossWorldCost,
                 icon = Material.END_STONE,
-                enabled = true,
-            ),
-            WorldEntry(
-                id = "pvp",
-                displayName = "PvPワールド",
-                worldName = worldConfig.pvp.name,
-                crossWorldCost = worldConfig.pvp.crossWorldCost,
-                icon = Material.IRON_SWORD,
                 enabled = true,
             ),
         )

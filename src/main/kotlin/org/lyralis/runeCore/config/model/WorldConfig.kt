@@ -5,7 +5,6 @@ data class WorldConfig(
     val resource: ResourceWorld,
     val resourceNether: ResourceNetherWorld,
     val resourceEnd: ResourceEndWorld,
-    val pvp: PvPWorld,
 )
 
 data class LifeWorld(
@@ -24,11 +23,6 @@ data class ResourceNetherWorld(
 )
 
 data class ResourceEndWorld(
-    val name: String,
-    val crossWorldCost: Int,
-)
-
-data class PvPWorld(
     val name: String,
     val crossWorldCost: Int,
 )

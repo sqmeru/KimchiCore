@@ -81,9 +81,3 @@ teleport:
     resourceEnd:
       name: "world_resource_end"
       crossWorldCost: 55
-    ## PvPワールド - PvP On / アイテムロストなしの気軽なバトル型コンテンツのワールド
-    pvp:
-      name: "world_pvp"
-      ### PvP は別にお金を取ることはしない
-      crossWorldCost: 0
-
