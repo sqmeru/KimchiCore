@@ -5,6 +5,7 @@ import dev.kimchi64.kimchiCore.gui.builder.GuiBuilder
 import dev.kimchi64.kimchiCore.gui.cache.PlayerHeadCacheManager
 import dev.kimchi64.kimchiCore.gui.result.GuiResult
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Material
 import org.bukkit.OfflinePlayer
 import org.bukkit.entity.Player
@@ -41,6 +42,9 @@ fun Player.openGui(block: GuiBuilder.() -> Unit): GuiResult<Unit> {
     val builder = GuiBuilder().apply(block)
     return builder.buildAndShow(this)
 }
+
+// Not using setTitle(String): InvUI 2 parses it as MiniMessage, which rejects the section-sign codes used here.
+internal fun String.toGuiTitle(): Component = LegacyComponentSerializer.legacySection().deserialize(this)
 
 /**
  * Material から ItemStack を構築する DSL

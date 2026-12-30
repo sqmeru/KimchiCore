@@ -8,7 +8,7 @@ import dev.kimchi64.kimchiCore.gui.result.GuiResult
  *
  * ```kotlin
  * override fun execute(context: KimchiCommandContext): CommandResult {
- *     return context.player.showPaginatedGui<CustomItem> {
+ *     return context.player.showPaginatedGui<ShopItem> {
  *         // ...
  *     }.toCommandResult()
  * }
@@ -30,7 +30,7 @@ fun GuiResult<*>.toCommandResult(): CommandResult =
  *
  * ```kotlin
  * override fun execute(context: KimchiCommandContext): CommandResult {
- *     return context.player.showPaginatedGui<CustomItem> {
+ *     return context.player.showPaginatedGui<ShopItem> {
  *         // ...
  *     }.toCommandResult("GUI を開きました")
  * }

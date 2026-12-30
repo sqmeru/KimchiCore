@@ -3,16 +3,19 @@ package dev.kimchi64.kimchiCore.gui.template
 import dev.kimchi64.kimchiCore.gui.annotation.GuiDsl
 import dev.kimchi64.kimchiCore.gui.handler.ClickAction
 import dev.kimchi64.kimchiCore.gui.result.GuiResult
+import dev.kimchi64.kimchiCore.gui.toGuiTitle
 import net.kyori.adventure.text.Component
 import org.bukkit.Material
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.ClickType
-import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.inventory.ItemStack
+import xyz.xenondevs.invui.Click
+import xyz.xenondevs.invui.gui.Markers
 import xyz.xenondevs.invui.gui.PagedGui
+import xyz.xenondevs.invui.item.AbstractItem
+import xyz.xenondevs.invui.item.AbstractPagedGuiBoundItem
 import xyz.xenondevs.invui.item.ItemProvider
-import xyz.xenondevs.invui.item.impl.AbstractItem
-import xyz.xenondevs.invui.item.impl.controlitem.PageItem
+import xyz.xenondevs.invui.item.ItemWrapper
 import xyz.xenondevs.invui.window.Window
 
 /**
@@ -106,7 +109,7 @@ class PaginatedGuiBuilder<T> {
 
         val guiBuilder =
             PagedGui
-                .items()
+                .itemsBuilder()
                 .setStructure(
                     "x x x x x x x x x",
                     "x x x x x x x x x",
@@ -114,10 +117,10 @@ class PaginatedGuiBuilder<T> {
                     "x x x x x x x x x",
                     "x x x x x x x x x",
                     "# # < # B # > # #",
-                ).addIngredient('x', xyz.xenondevs.invui.gui.structure.Markers.CONTENT_LIST_SLOT_HORIZONTAL)
+                ).addIngredient('x', Markers.CONTENT_LIST_SLOT_HORIZONTAL)
                 .addIngredient('#', borderItem)
-                .addIngredient('<', BackwardPageItem())
-                .addIngredient('>', ForwardPageItem())
+                .addIngredient('<', PageButtonItem(-1, "前のページ", "最初のページです"))
+                .addIngredient('>', PageButtonItem(1, "次のページ", "最後のページです"))
                 .setContent(items)
 
         val backHandler = onBackHandler
@@ -131,10 +134,10 @@ class PaginatedGuiBuilder<T> {
 
         return try {
             Window
-                .single()
+                .builder()
                 .setViewer(player)
-                .setTitle(title)
-                .setGui(gui)
+                .setTitle(title.toGuiTitle())
+                .setUpperGui(gui)
                 .build()
                 .open()
 
@@ -149,12 +152,12 @@ class PaginatedGuiBuilder<T> {
         private val renderer: (T) -> ItemStack,
         private val clickHandler: ((T, ClickAction) -> GuiResult<Unit>)?,
     ) : AbstractItem() {
-        override fun getItemProvider(): ItemProvider = ItemProvider { renderer(item) }
+        override fun getItemProvider(viewer: Player): ItemProvider = ItemWrapper(renderer(item))
 
         override fun handleClick(
             clickType: ClickType,
             player: Player,
-            event: InventoryClickEvent,
+            click: Click,
         ) {
             val handler = clickHandler ?: return
 
@@ -162,9 +165,6 @@ class PaginatedGuiBuilder<T> {
                 ClickAction(
                     player = player,
                     clickType = clickType,
-                    slot = event.slot,
-                    currentItem = event.currentItem,
-                    cursorItem = event.cursor,
                 )
 
             handler(item, action)
@@ -197,47 +197,36 @@ fun <T> Player.showPaginatedGui(block: PaginatedGuiBuilder<T>.() -> Unit): GuiRe
 }
 
 /**
- * 次ページへのナビゲーションアイテム
+ * ページ移動ボタン
+ *
+ * @param step 移動するページ数（次ページは 1，前ページは -1）
  */
-private class ForwardPageItem : PageItem(true) {
-    override fun getItemProvider(gui: PagedGui<*>): ItemProvider =
-        ItemProvider {
-            ItemStack(Material.ARROW).apply {
-                editMeta { meta ->
-                    meta.displayName(
-                        Component.text(
-                            if (gui.hasNextPage()) {
-                                "次のページ (${gui.currentPage + 1}/${gui.pageAmount})"
-                            } else {
-                                "最後のページです"
-                            },
-                        ),
-                    )
-                }
-            }
-        }
-}
+private class PageButtonItem(
+    private val step: Int,
+    private val label: String,
+    private val endLabel: String,
+) : AbstractPagedGuiBoundItem() {
+    private val canMove: Boolean
+        get() = gui.page + step in 0..<gui.pageCount
 
-/**
- * 前ページへのナビゲーションアイテム
- */
-private class BackwardPageItem : PageItem(false) {
-    override fun getItemProvider(gui: PagedGui<*>): ItemProvider =
-        ItemProvider {
+    override fun getItemProvider(viewer: Player): ItemProvider =
+        ItemWrapper(
             ItemStack(Material.ARROW).apply {
                 editMeta { meta ->
                     meta.displayName(
-                        Component.text(
-                            if (gui.hasPreviousPage()) {
-                                "前のページ (${gui.currentPage + 1}/${gui.pageAmount})"
-                            } else {
-                                "最初のページです"
-                            },
-                        ),
+                        Component.text(if (canMove) "$label (${gui.page + 1}/${gui.pageCount})" else endLabel),
                     )
                 }
-            }
-        }
+            },
+        )
+
+    override fun handleClick(
+        clickType: ClickType,
+        player: Player,
+        click: Click,
+    ) {
+        if (canMove) gui.page += step
+    }
 }
 
 /**
@@ -246,20 +235,20 @@ private class BackwardPageItem : PageItem(false) {
 private class BackButtonItem(
     private val onBack: (Player) -> Unit,
 ) : AbstractItem() {
-    override fun getItemProvider(): ItemProvider =
-        ItemProvider {
+    override fun getItemProvider(viewer: Player): ItemProvider =
+        ItemWrapper(
             ItemStack(Material.BARRIER).apply {
                 editMeta { meta ->
                     meta.displayName(Component.text("§c戻る"))
                     meta.lore(listOf(Component.text("§7クリックで前の画面に戻る")))
                 }
-            }
-        }
+            },
+        )
 
     override fun handleClick(
         clickType: ClickType,
         player: Player,
-        event: InventoryClickEvent,
+        click: Click,
     ) {
         onBack(player)
     }

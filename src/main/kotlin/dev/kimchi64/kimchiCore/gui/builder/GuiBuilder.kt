@@ -4,6 +4,7 @@ import dev.kimchi64.kimchiCore.gui.annotation.GuiDsl
 import dev.kimchi64.kimchiCore.gui.item.DecorationItem
 import dev.kimchi64.kimchiCore.gui.item.GuiItem
 import dev.kimchi64.kimchiCore.gui.result.GuiResult
+import dev.kimchi64.kimchiCore.gui.toGuiTitle
 import org.bukkit.Material
 import org.bukkit.Sound
 import org.bukkit.entity.Player
@@ -98,7 +99,7 @@ class GuiBuilder {
 
         val guiBuilder =
             Gui
-                .normal()
+                .builder()
                 .setStructure(*structureArray)
 
         ingredients.forEach { (char, guiItem) ->
@@ -117,11 +118,11 @@ class GuiBuilder {
 
             val windowBuilder =
                 Window
-                    .single()
+                    .builder()
                     .setViewer(player)
-                    .setTitle(title)
+                    .setTitle(title.toGuiTitle())
 
-            windowBuilder.setGui(gui)
+            windowBuilder.setUpperGui(gui)
 
             onCloseHandler?.let { handler ->
                 windowBuilder.addCloseHandler { handler(player) }

@@ -6,11 +6,12 @@ import net.kyori.adventure.text.Component
 import org.bukkit.Material
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.ClickType
-import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.inventory.ItemStack
+import xyz.xenondevs.invui.Click
+import xyz.xenondevs.invui.item.AbstractItem
 import xyz.xenondevs.invui.item.Item
 import xyz.xenondevs.invui.item.ItemProvider
-import xyz.xenondevs.invui.item.impl.AbstractItem
+import xyz.xenondevs.invui.item.ItemWrapper
 
 /**
  * クリック可能なアイテム
@@ -33,22 +34,22 @@ class ClickableItem(
     override fun toInvUiItem(): Item = ClickableInvUiItem()
 
     private inner class ClickableInvUiItem : AbstractItem() {
-        override fun getItemProvider(): ItemProvider =
-            ItemProvider {
-                customItem?.clone() ?: org.bukkit.inventory.ItemStack(material, amount).apply {
+        override fun getItemProvider(viewer: Player): ItemProvider =
+            ItemWrapper(
+                customItem?.clone() ?: ItemStack(material, amount).apply {
                     editMeta { meta ->
                         meta.displayName(Component.text(displayName))
                         if (loreLines.isNotEmpty()) {
                             meta.lore(loreLines.map { Component.text(it) })
                         }
                     }
-                }
-            }
+                },
+            )
 
         override fun handleClick(
             clickType: ClickType,
             player: Player,
-            event: InventoryClickEvent,
+            click: Click,
         ) {
             val handler = clickHandler ?: return
 
@@ -56,9 +57,6 @@ class ClickableItem(
                 ClickAction(
                     player = player,
                     clickType = clickType,
-                    slot = event.slot,
-                    currentItem = event.currentItem,
-                    cursorItem = event.cursor,
                 )
 
             handler(action)

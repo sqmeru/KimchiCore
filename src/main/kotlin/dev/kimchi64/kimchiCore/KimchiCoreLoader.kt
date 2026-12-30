@@ -9,9 +9,6 @@ import org.eclipse.aether.repository.RemoteRepository
 
 /**
  * InvUI を Paper の library loader を通してロードするためのクラス
- *
- * Paper 1.20.5+ では Mojang-mapped runtime がデフォルトになり、
- * InvUI の inventory-access モジュールが正しくリマップされるために必要
  */
 @Suppress("UnstableApiUsage")
 class KimchiCoreLoader : PluginLoader {
@@ -31,7 +28,7 @@ class KimchiCoreLoader : PluginLoader {
         // InvUI の依存関係を追加
         resolver.addDependency(
             Dependency(
-                DefaultArtifact("xyz.xenondevs.invui:invui:pom:1.49"),
+                DefaultArtifact("xyz.xenondevs.invui:invui:2.6.0"),
                 null,
             ),
         )

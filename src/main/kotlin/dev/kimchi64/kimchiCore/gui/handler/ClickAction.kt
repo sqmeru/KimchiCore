@@ -2,23 +2,16 @@ package dev.kimchi64.kimchiCore.gui.handler
 
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.ClickType
-import org.bukkit.inventory.ItemStack
 
 /**
  * クリックアクションのコンテキスト情報
  *
  * @param player クリックしたプレイヤー
  * @param clickType クリックの種類
- * @param slot クリックされたスロット番号
- * @param currentItem クリックされたスロットのアイテム
- * @param cursorItem カーソルにあるアイテム
  */
 data class ClickAction(
     val player: Player,
     val clickType: ClickType,
-    val slot: Int,
-    val currentItem: ItemStack?,
-    val cursorItem: ItemStack?,
 ) {
     val isLeftClick: Boolean get() = clickType.isLeftClick
 
