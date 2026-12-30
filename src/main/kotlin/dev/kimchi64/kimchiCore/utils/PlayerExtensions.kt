@@ -1,5 +1,6 @@
 package dev.kimchi64.kimchiCore.utils
 
+import org.bukkit.Statistic
 import org.bukkit.entity.Player
 
 /**
@@ -9,9 +10,8 @@ import org.bukkit.entity.Player
  * @return String フォーマットされたプレイ時間 (例: "01時間23分45秒")
  */
 fun Player.getFormattedPlayTime(): String {
-    val playTimeTicks: Long = this.playerTime
-
-    val totalSeconds = playTimeTicks / 20
+    // Despite its name, PLAY_ONE_MINUTE counts ticks.
+    val totalSeconds = getStatistic(Statistic.PLAY_ONE_MINUTE) / 20
     val hours = totalSeconds / 3600
     val minutes = (totalSeconds % 3600) / 60
     val seconds = totalSeconds % 60
