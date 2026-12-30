@@ -43,6 +43,7 @@ import dev.kimchi64.kimchiCore.listener.player.PlayerLoginListener
 import dev.kimchi64.kimchiCore.listener.player.PlayerPresenceListener
 import dev.kimchi64.kimchiCore.listener.player.PlayerRewardListener
 import dev.kimchi64.kimchiCore.listener.player.PlayerWorldTeleportListener
+import dev.kimchi64.kimchiCore.listener.player.ResourceWorldLogoutListener
 import org.bukkit.Bukkit
 import org.bukkit.plugin.java.JavaPlugin
 import xyz.xenondevs.invui.InvUI
@@ -142,6 +143,7 @@ class KimchiCore : JavaPlugin() {
             PlayerWorldTeleportListener(resourceWorldService),
             this,
         )
+        server.pluginManager.registerEvents(ResourceWorldLogoutListener(this, resourceWorldService), this)
         server.pluginManager.registerEvents(TrashInventoryListener(this, moneyService), this)
         server.pluginManager.registerEvents(ShopChatInputListener(this, moneyService, shopMainGui), this)
 
