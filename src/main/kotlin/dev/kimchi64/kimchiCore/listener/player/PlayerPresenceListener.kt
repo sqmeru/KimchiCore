@@ -45,7 +45,7 @@ class PlayerPresenceListener(
 
         player.showTitle(
             Title.title(
-                Component.text("Welcome to KimchiCore!", NamedTextColor.LIGHT_PURPLE),
+                Component.text("Welcome to KimchiProjects!", NamedTextColor.LIGHT_PURPLE),
                 Component.empty(),
             ),
         )
