@@ -1,1 +1,1 @@
-rootProject.name = "RuneCore"
+rootProject.name = "KimchiCore"

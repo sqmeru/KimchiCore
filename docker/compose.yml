@@ -1,7 +1,7 @@
 services:
   minecraft:
     image: itzg/minecraft-server:java21
-    container_name: runecore-debug-server
+    container_name: kimchicore-debug-server
     user: "0:0"
     ports:
       - "25565:25565"
@@ -45,8 +45,8 @@ services:
       DIFFICULTY: "peaceful"
       MAX_PLAYERS: "3"
       ONLINE_MODE: "false"
-      SERVER_NAME: "Rune Core Debug Server"
-      MOTD: "§6Rune Core Debug Server"
+      SERVER_NAME: "KimchiCore Debug Server"
+      MOTD: "§6KimchiCore Debug Server"
       SYNC_SKIP_NEWER_IN_DESTINATION: "false"
     depends_on:
       mariadb:
@@ -56,16 +56,16 @@ services:
 
   mariadb:
     image: mariadb:12.2.2
-    container_name: runecore-mariadb
+    container_name: kimchicore-mariadb
     ports:
       - "3306:3306"
     volumes:
       - mariadb-data:/var/lib/mysql
     environment:
       MYSQL_ROOT_PASSWORD: "root"
-      MYSQL_DATABASE: "runecore_db"
-      MYSQL_USER: "runecore"
-      MYSQL_PASSWORD: "runecore"
+      MYSQL_DATABASE: "kimchicore_db"
+      MYSQL_USER: "kimchicore"
+      MYSQL_PASSWORD: "kimchicore"
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s

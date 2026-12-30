@@ -1,13 +1,13 @@
-# RuneCore Deploy Guide
+# KimchiCore Deploy Guide
 
-RuneCore のデプロイガイド． 
+KimchiCore のデプロイガイド． 
 
 > ![WARNING]
 > 
-> Rune of Mer で使用されているデプロイガイドではありません．このデプロイガイドは最低限の環境で構築することを目的にしています．本番環境での使用は推奨していません．
+> KimchiCore で使用されているデプロイガイドではありません．このデプロイガイドは最低限の環境で構築することを目的にしています．本番環境での使用は推奨していません．
 
 <!-- TOC -->
-* [RuneCore Deploy Guide](#runecore-deploy-guide)
+* [KimchiCore Deploy Guide](#kimchicore-deploy-guide)
   * [前提条件](#前提条件)
     * [推奨環境](#推奨環境)
   * [準備](#準備)
@@ -15,7 +15,7 @@ RuneCore のデプロイガイド．
     * [2. MariaDB のインストール](#2-mariadb-のインストール)
       * [Docker を使用する場合](#docker-を使用する場合)
       * [ネイティブインストール (Linux Ubuntu/Debian)](#ネイティブインストール-linux-ubuntudebian)
-    * [3. RuneCore のインストール](#3-runecore-のインストール)
+    * [3. KimchiCore のインストール](#3-kimchicore-のインストール)
       * [リリース版を使用する (推奨)](#リリース版を使用する-推奨)
       * [ベータ版を使用する](#ベータ版を使用する)
       * [ソースからビルドする](#ソースからビルドする)
@@ -23,7 +23,7 @@ RuneCore のデプロイガイド．
       * [サーバーディレクトリの作成](#サーバーディレクトリの作成)
       * [Paper のダウンロードと起動](#paper-のダウンロードと起動)
       * [サーバ設定の調整](#サーバ設定の調整)
-      * [RuneCore と推奨・依存関係のプラグインを導入する](#runecore-と推奨依存関係のプラグインを導入する)
+      * [KimchiCore と推奨・依存関係のプラグインを導入する](#kimchicore-と推奨依存関係のプラグインを導入する)
       * [設定ファイルの作成](#設定ファイルの作成)
       * [権限の設定](#権限の設定)
     * [5. サーバの起動](#5-サーバの起動)
@@ -35,14 +35,14 @@ RuneCore のデプロイガイド．
 
 ## 前提条件
 
-RuneCore を導入した Paper サーバを構築するためには以下の環境が必要です．
+KimchiCore を導入した Paper サーバを構築するためには以下の環境が必要です．
 
 - **Java 21**
-  - Rune of Mer では Zulu OpenJDK を使用しています．
+  - KimchiCore では Zulu OpenJDK を使用しています．
 - **MariaDB 12** 
-  - RuneCore は MariaDB 上にデータベースを構築します．
+  - KimchiCore は MariaDB 上にデータベースを構築します．
 - **Paper 1.21.10**
-  - RuneCore は Paper API を使用しているため，Spigot では使用できません．
+  - KimchiCore は Paper API を使用しているため，Spigot では使用できません．
 
 ### 推奨環境
 
@@ -67,12 +67,12 @@ RuneCore を導入した Paper サーバを構築するためには以下の環�
 
 ```bash
 docker run -d \
-  --name runecore-mariadb \
+  --name kimchicore-mariadb \
   -p 3306:3306 \
   -e MYSQL_ROOT_PASSWORD=root \
-  -e MYSQL_DATABASE=runecore_db \
-  -e MYSQL_USER=runecore \
-  -e MYSQL_PASSWORD=runecore \
+  -e MYSQL_DATABASE=kimchicore_db \
+  -e MYSQL_USER=kimchicore \
+  -e MYSQL_PASSWORD=kimchicore \
   -v mariadb-data:/var/lib/mysql \
   mariadb:12.1.2
 ```
@@ -80,15 +80,15 @@ docker run -d \
 ```yaml
   mariadb:
     image: mariadb:12.1.2
-    container_name: runecore-mariadb
+    container_name: kimchicore-mariadb
     ports:
       - "3306:3306"
     volumes:
       - mariadb-data:/var/lib/mysql
     environment:
-      MYSQL_DATABASE: "runecore_db"
-      MYSQL_USER: "runecore" # 適切なユーザーに変更する
-      MYSQL_PASSWORD: "runecore" # 適切なパスワードに変更する
+      MYSQL_DATABASE: "kimchicore_db"
+      MYSQL_USER: "kimchicore" # 適切なユーザーに変更する
+      MYSQL_PASSWORD: "kimchicore" # 適切なパスワードに変更する
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
@@ -110,30 +110,30 @@ sudo mysql -u root -p
 ```
 
 ```sql
-CREATE DATABASE runecore_db;
-CREATE USER 'runecore'@'localhost' IDENTIFIED BY 'runecore';
-GRANT ALL PRIVILEGES ON runecore_db.* TO 'runecore'@'localhost';
+CREATE DATABASE kimchicore_db;
+CREATE USER 'kimchicore'@'localhost' IDENTIFIED BY 'kimchicore';
+GRANT ALL PRIVILEGES ON kimchicore_db.* TO 'kimchicore'@'localhost';
 FLUSH PRIVILEGES;
 EXIT;
 ```
 
 - 初回起動時のマイグレーションなどは自動で行われます．
 
-### 3. RuneCore のインストール
+### 3. KimchiCore のインストール
 
 #### リリース版を使用する (推奨)
 
-RuneCore のリリース版は [GitHub Releases](https://github.com/rune-of-mer/RuneCore/releases) からダウンロード可能です．
+KimchiCore のリリース版は [GitHub Releases](https://github.com/sqmeru/KimchiCore/releases) からダウンロード可能です．
 
 #### ベータ版を使用する
 
-- RuneCore では CI でのビルド時にアーティファクトとして RuneCore の成果物が公開されています．
+- KimchiCore では CI でのビルド時にアーティファクトとして KimchiCore の成果物が公開されています．
   - CI 完了後の1週間限定でダウンロードできます．
   - ただし，ベータ版は不具合が存在する場合があります．**本番環境では使用しないでください**．
 
-1. RuneCore の [CI](https://github.com/rune-of-mer/RuneCore/actions/workflows/build.yml?query=is%3Asuccess) を開く
+1. KimchiCore の [CI](https://github.com/sqmeru/KimchiCore/actions/workflows/build.yml?query=is%3Asuccess) を開く
 2. `main` ブランチで実行が成功している CI を開く
-3. `Artifacts` にある `rune-core-jar-*` をダウンロードする
+3. `Artifacts` にある `kimchi-core-jar-*` をダウンロードする
 4. ダウンロードされた ZIP ファイルの中に Jar が入っています．
 
 ![](https://github.com/user-attachments/assets/ff7cd772-86e2-4c5e-94f0-0e3ce93d12b0)
@@ -142,13 +142,13 @@ RuneCore のリリース版は [GitHub Releases](https://github.com/rune-of-mer/
 
 ```bash
 # リポジトリのクローン
-git clone https://github.com/rune-of-mer/RuneCore.git
-cd RuneCore
+git clone https://github.com/sqmeru/KimchiCore.git
+cd KimchiCore
 
 # ビルド
 ./gradlew shadowJar
 
-# 成果物は build/libs/rune-core-x.x.x-all.jar に生成される
+# 成果物は build/libs/kimchi-core-x.x.x-all.jar に生成される
 ```
 
 ### 4. Paper サーバを構築する
@@ -177,8 +177,8 @@ echo "EULA=TRUE" > eula.txt
 
 ```properties
 # 基本設定
-server-name=RuneCore Server
-motd=RuneCore を導入した Minecraft サーバー
+server-name=KimchiCore Server
+motd=KimchiCore を導入した Minecraft サーバー
 max-players=15
 difficulty=normal
 gamemode=survival
@@ -193,12 +193,12 @@ online-mode=true
 spawn-protection=16
 ```
 
-#### RuneCore と推奨・依存関係のプラグインを導入する
+#### KimchiCore と推奨・依存関係のプラグインを導入する
 
-- RuneCore を `plugins/` に配置します．
+- KimchiCore を `plugins/` に配置します．
 
 ```bash
-cp /path/to/rune-core-all.jar plugins/
+cp /path/to/kimchi-core-all.jar plugins/
 ```
 
 - また，以下の推奨・依存関係プラグインを導入します．
@@ -213,7 +213,7 @@ cp /path/to/rune-core-all.jar plugins/
 java -Xms2G -Xmx2G -jar paper.jar --nogui
 ```
 
-- `plugins/RuneCore/config.yml` にデフォルト設定が生成されるので編集する．
+- `plugins/KimchiCore/config.yml` にデフォルト設定が生成されるので編集する．
 
 #### 権限の設定
 
@@ -231,18 +231,18 @@ java -Xms2G -Xmx2G -jar paper.jar --nogui
 - 以下のログが出力されることを確認します．
 
 ```log
-[RuneCore] Connecting to database...
-[RuneCore] Database connected.
-[RuneCore] RuneCore enabled.
+[KimchiCore] Connecting to database...
+[KimchiCore] Database connected.
+[KimchiCore] KimchiCore enabled.
 ```
 
 ### 6. データベース接続の確認
 
-- 以下のコマンドを実行し， RuneCore の DB が生成されているかを確認してください．
+- 以下のコマンドを実行し， KimchiCore の DB が生成されているかを確認してください．
 
 ```bash
 # MariaDB に接続して確認
-mysql -u runecore -p runecore_db
+mysql -u kimchicore -p kimchicore_db
 
 # テーブルが作成されていることを確認
 SHOW TABLES;

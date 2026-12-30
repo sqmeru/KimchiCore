@@ -6,7 +6,7 @@ plugins {
     id("org.jetbrains.dokka") version "2.2.0"
 }
 
-group = "org.lyralis"
+group = "dev.kimchi64"
 version = "0.1.0"
 
 repositories {
@@ -77,7 +77,7 @@ tasks.processResources {
 }
 
 dokka {
-    moduleName.set("RuneCore")
+    moduleName.set("KimchiCore")
     dokkaPublications {
         html {
             suppressInheritedMembers = true

@@ -35,7 +35,7 @@ jobs:
       run: ./gradlew dokkaGenerate --no-daemon
 
     - name: Upload artifact
-      id: runecore_dokka
+      id: kimchicore_dokka
       uses: actions/upload-pages-artifact@v4
       with:
         path: build/dokka/html
@@ -48,5 +48,5 @@ jobs:
     needs: build
     steps:
       - name: Deploy to GitHub Pages
-        id: runecore_dokka
+        id: kimchicore_dokka
         uses: actions/deploy-pages@v4

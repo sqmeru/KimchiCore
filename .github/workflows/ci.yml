@@ -51,6 +51,6 @@ jobs:
       uses: actions/upload-artifact@v6
       if: success()
       with:
-        name: rune-core-jar-${{ github.sha }}
+        name: kimchi-core-jar-${{ github.sha }}
         path: build/libs/*-all.jar
         retention-days: 7

@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-RuneCore is a Minecraft Paper server plugin (core plugin for "Rune of Mer" server) written in Kotlin. It targets Paper API 1.21 and requires Java 21.
+KimchiCore is a Minecraft Paper server plugin (core plugin for "KimchiCore" server) written in Kotlin. It targets Paper API 1.21 and requires Java 21.
 
 ## Build Commands
 
@@ -41,12 +41,12 @@ The `./x` script manages the Docker-based debug environment (Paper + MariaDB):
 
 ## Architecture
 
-### Package Structure (`org.lyralis.runeCore`)
+### Package Structure (`dev.kimchi64.kimchiCore`)
 
 - `command/` - Custom command system using Paper's LifecycleEventManager
     - `annotation/` - `@PlayerOnlyCommand`， `@CommandPermission` annotations
-    - `register/` - `RuneCommand` interface， `CommandRegistry`， `CommandResult`， `RuneCommandContext`
-    - `impl/` - Command implementations (naming: `Rune{Feature}Command`)
+    - `register/` - `KimchiCommand` interface， `CommandRegistry`， `CommandResult`， `KimchiCommandContext`
+    - `impl/` - Command implementations (naming: `Kimchi{Feature}Command`)
 - `component/` - Message utilities and player actions
 - `config/` - YAML configuration loading with data classes
 - `database/` - MariaDB integration via Exposed ORM
@@ -61,17 +61,17 @@ The `./x` script manages the Docker-based debug environment (Paper + MariaDB):
 
 ### Command System
 
-Commands implement `RuneCommand` interface， return `CommandResult` variants， and are registered in `RuneCore.kt` via `CommandRegistry`. Use `@PlayerOnlyCommand` for player-only commands (enables `context.playerOrThrow`). Use `@CommandPermission` for permission-gated commands.
+Commands implement `KimchiCommand` interface， return `CommandResult` variants， and are registered in `KimchiCore.kt` via `CommandRegistry`. Use `@PlayerOnlyCommand` for player-only commands (enables `context.playerOrThrow`). Use `@CommandPermission` for permission-gated commands.
 
 Subcommand implementations should be placed in subdirectories within `impl/` (e.g.， `impl/experience/` for experience-related commands).
 
 ```kotlin
 @PlayerOnlyCommand
-class RuneExampleCommand : RuneCommand {
+class KimchiExampleCommand : KimchiCommand {
     override val name = "example"
     override val description = "An example command"
 
-    override fun execute(context: RuneCommandContext): CommandResult {
+    override fun execute(context: KimchiCommandContext): CommandResult {
         val player = context.playerOrThrow
         return CommandResult.Success("Command executed!")
     }
@@ -82,7 +82,7 @@ class RuneExampleCommand : RuneCommand {
 
 #### Database Overview
 
-RuneCore uses MariaDB for data persistence. The `runecore_db` database contains the following tables，all using player UUID as primary key:
+KimchiCore uses MariaDB for data persistence. The `kimchicore_db` database contains the following tables，all using player UUID as primary key:
 
 - **Players** - Base player data including level， experience， and balance
 - **PlayerStats** - Player statistics such as kills， mob kills， and deaths
@@ -91,12 +91,12 @@ RuneCore uses MariaDB for data persistence. The `runecore_db` database contains 
 
 Database operations follow a layered architecture:
 
-1. **Repository Layer** - Located in `org.lyralis.runeCore.database.repository`
+1. **Repository Layer** - Located in `dev.kimchi64.kimchiCore.database.repository`
     - Direct database access using Exposed ORM
     - Returns `RepositoryResult` sealed class for type-safe error handling
     - Methods should use single UPDATE operations with result checking rather than separate existence checks
 
-2. **Service Layer** - Located in `org.lyralis.runeCore.database.impl`
+2. **Service Layer** - Located in `dev.kimchi64.kimchiCore.database.impl`
     - Business logic and higher-level operations
     - Coordinates multiple repository calls
     - Handles caching and state management

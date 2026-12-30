@@ -1,5 +1,5 @@
 # -----------------------
-# RuneCore Configuration
+# KimchiCore Configuration
 # -----------------------
 
 
@@ -7,13 +7,13 @@
 plugin:
   ## サーバー参加時に送信される Motd
   motd:
-    - " --- Welcome to Rune of Mer! --- "
+    - " --- Welcome to KimchiCore! --- "
     - "公式サイト: https://example.com"
   ## 初見プレイヤー対応に関する設定
   noKnownPlayers:
     ### 初見プレイヤーが参加時に送信される Motd
     firstMotd:
-      - "Rune of Mer へようこそ!"
+      - "KimchiCore へようこそ!"
       - "まずはチュートリアルを受けましょう!"
     ### 初見プレイヤーに最初に支給される所持金
     tutorialRune: 1000
@@ -25,13 +25,13 @@ database:
   ## データベースのポート
   port: 3306
   ## データベース名
-  name: "runecore_db"
+  name: "kimchicore_db"
   ## データベースに接続する場合のユーザー名．`root` での接続はしないでください．
-  username: "runecore"
+  username: "kimchicore"
   ## データベースに接続する場合のパスワード
-  password: "runecore"
+  password: "kimchicore"
   ## HikariCP でのプール設定 (詳細はこちら: https://github.com/brettwooldridge/HikariCP?tab=readme-ov-file#gear-configuration-knobs-baby)
-  ## 小規模構成で RuneCore を使う場合は `maximumSize` を `5`, `minimumIdle` を `1` で運用することが推奨されます．
+  ## 小規模構成で KimchiCore を使う場合は `maximumSize` を `5`, `minimumIdle` を `1` で運用することが推奨されます．
   ## 以下の設定は本来であれば変更不要です．
   pool:
     ### プールで使用できる最大接続数
@@ -60,7 +60,7 @@ teleport:
     crossWorldBaseCost: 150
 
   # ワールド設定
-  # name - ワールドの名前 (RuneCore はワールドの判定を名前ベース行うため，正しく指定してください)
+  # name - ワールドの名前 (KimchiCore はワールドの判定を名前ベース行うため，正しく指定してください)
   # crossWorldCost - ワールド間移動の追加料金 (teleport.costs.crossWorldBaseCost の計算で使用されます)
   world:
     ## 生活ワールド - プレイヤーが生活するワールド
