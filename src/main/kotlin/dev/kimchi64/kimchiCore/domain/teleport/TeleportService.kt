@@ -1,9 +1,13 @@
 package dev.kimchi64.kimchiCore.domain.teleport
 
+import dev.kimchi64.kimchiCore.component.message.errorMessage
+import dev.kimchi64.kimchiCore.component.message.systemMessage
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
 import dev.kimchi64.kimchiCore.domain.money.toDollarString
+import net.kyori.adventure.text.Component
 import org.bukkit.Location
 import org.bukkit.entity.Player
+import java.util.concurrent.CompletableFuture
 import java.util.logging.Logger
 
 /**
@@ -36,9 +40,9 @@ sealed class TeleportResult {
     data object TransactionFailed : TeleportResult()
 
     /**
-     * テレポート先が見つからない。
+     * テレポートが完了しなかった。支払い済みの料金は返金されます。
      */
-    data object LocationNotFound : TeleportResult()
+    data object TeleportFailed : TeleportResult()
 }
 
 /**
@@ -52,52 +56,66 @@ class TeleportService(
     /**
      * プレイヤーをテレポートさせます。
      * 料金が0の場合は無料でテレポートします。
+     * テレポートに失敗した場合、支払った料金は返金されます。
      *
      * @param player テレポートするプレイヤー
      * @param destination テレポート先
      * @param cost テレポート料金
-     * @return テレポート結果
+     * @return テレポート完了後に結果が入る [CompletableFuture]
      */
     fun executeTeleport(
         player: Player,
         destination: Location,
-        cost: ULong,
-    ): TeleportResult {
-        if (cost == 0uL) {
-            player.teleport(destination)
-            return TeleportResult.Success(moneyService.getBalance(player.uniqueId))
-        }
+        cost: ULong = 0uL,
+    ): CompletableFuture<TeleportResult> {
+        if (cost > 0uL) {
+            val balance = moneyService.getBalance(player.uniqueId)
+            if (balance < cost) {
+                return CompletableFuture.completedFuture(TeleportResult.InsufficientBalance(balance, cost))
+            }
 
-        val balance = moneyService.getBalance(player.uniqueId)
-        if (balance < cost) {
-            return TeleportResult.InsufficientBalance(balance, cost)
-        }
-
-        val newBalance =
             moneyService.subtractBalance(player, cost)
-                ?: return TeleportResult.TransactionFailed
+                ?: return CompletableFuture.completedFuture(TeleportResult.TransactionFailed)
+        }
 
-        player.teleport(destination)
-
-        logger.fine(
-            "${player.name} teleported to ${destination.world?.name}:${destination.blockX},${destination.blockY},${destination.blockZ} (cost: ${cost.toDollarString()})",
-        )
-
-        return TeleportResult.Success(newBalance)
+        return player.teleportAsync(destination).handle { success, error ->
+            if (success == true) {
+                TeleportResult.Success(moneyService.getBalance(player.uniqueId))
+            } else {
+                error?.let { logger.warning("Failed to teleport ${player.name}: ${it.message}") }
+                refund(player, cost)
+                TeleportResult.TeleportFailed
+            }
+        }
     }
 
-    /**
-     * 無料でプレイヤーをテレポートさせます。
-     *
-     * @param player テレポートするプレイヤー
-     * @param destination テレポート先
-     * @return テレポート結果
-     */
-    fun executeFreeport(
+    private fun refund(
         player: Player,
-        destination: Location,
-    ): TeleportResult {
-        player.teleport(destination)
-        return TeleportResult.Success(moneyService.getBalance(player.uniqueId))
+        cost: ULong,
+    ) {
+        if (cost > 0uL && moneyService.addBalance(player, cost) == null) {
+            logger.severe("Failed to refund ${cost.toDollarString()} to ${player.name} (${player.uniqueId})")
+        }
     }
 }
+
+/**
+ * テレポート結果をプレイヤー向けのメッセージに変換します。
+ *
+ * @param destinationName テレポート先の表示名
+ * @param cost テレポート料金
+ */
+fun TeleportResult.toMessage(
+    destinationName: String,
+    cost: ULong = 0uL,
+): Component =
+    when (this) {
+        is TeleportResult.Success -> {
+            val charge = if (cost > 0uL) " (料金: ${cost.toDollarString()})" else ""
+            "$destinationName へテレポートしました$charge".systemMessage()
+        }
+        is TeleportResult.InsufficientBalance ->
+            "所持金が不足しています (必要: ${required.toDollarString()}, 所持: ${current.toDollarString()})".errorMessage()
+        TeleportResult.TransactionFailed -> "料金の支払いに失敗しました".errorMessage()
+        TeleportResult.TeleportFailed -> "テレポートに失敗しました".errorMessage()
+    }

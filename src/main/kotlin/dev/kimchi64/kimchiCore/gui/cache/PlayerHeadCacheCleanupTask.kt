@@ -1,18 +1,19 @@
 package dev.kimchi64.kimchiCore.gui.cache
 
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask
 import org.bukkit.plugin.Plugin
-import org.bukkit.scheduler.BukkitTask
+import java.util.concurrent.TimeUnit
 import java.util.logging.Logger
 
 class PlayerHeadCacheCleanupTask(
     private val plugin: Plugin,
     private val logger: Logger,
 ) {
-    private var task: BukkitTask? = null
+    private var task: ScheduledTask? = null
 
     companion object {
-        private const val CLEANUP_INTERVAL_TICKS = 20L * 60 * 5 // 5分 (20 tick = 1秒)
-        private const val INITIAL_DELAY_TICKS = 20L * 60 // 1分後に開始
+        private const val CLEANUP_INTERVAL_MINUTES = 5L
+        private const val INITIAL_DELAY_MINUTES = 1L
     }
 
     /**
@@ -25,16 +26,17 @@ class PlayerHeadCacheCleanupTask(
         }
 
         task =
-            plugin.server.scheduler.runTaskTimer(
+            plugin.server.asyncScheduler.runAtFixedRate(
                 plugin,
-                Runnable {
+                {
                     val removedCount = PlayerHeadCacheManager.cleanupExpiredCache()
                     if (removedCount > 0) {
                         logger.info("Cleaned up $removedCount expired player head cache entries")
                     }
                 },
-                INITIAL_DELAY_TICKS,
-                CLEANUP_INTERVAL_TICKS,
+                INITIAL_DELAY_MINUTES,
+                CLEANUP_INTERVAL_MINUTES,
+                TimeUnit.MINUTES,
             )
 
         logger.info("PlayerHeadCacheCleanupTask started (interval: 5 minutes)")

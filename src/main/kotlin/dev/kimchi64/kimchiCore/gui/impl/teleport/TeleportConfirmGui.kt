@@ -2,13 +2,13 @@ package dev.kimchi64.kimchiCore.gui.impl.teleport
 
 import dev.kimchi64.kimchiCore.component.message.errorMessage
 import dev.kimchi64.kimchiCore.component.message.infoMessage
-import dev.kimchi64.kimchiCore.component.message.systemMessage
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
 import dev.kimchi64.kimchiCore.domain.money.toDollarString
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportRequest
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportRequestManager
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportResult
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportService
+import dev.kimchi64.kimchiCore.domain.teleport.toMessage
 import dev.kimchi64.kimchiCore.gui.asGuiItem
 import dev.kimchi64.kimchiCore.gui.openGui
 import dev.kimchi64.kimchiCore.gui.result.GuiResult
@@ -83,29 +83,18 @@ class TeleportConfirmGui(
                         return@onClick GuiResult.Silent
                     }
 
-                    when (
-                        val result =
-                            teleportService.executeTeleport(
-                                requester,
-                                action.player.location,
-                                request.cost,
-                            )
-                    ) {
-                        is TeleportResult.Success -> {
-                            requester.sendMessage(
-                                "${action.player.name} へテレポートしました (料金: ${request.cost.toDollarString()})".systemMessage(),
-                            )
-                            action.player.sendMessage("${requester.name} があなたの元へテレポートしました".infoMessage())
-                            requestManager.removeRequest(action.player.uniqueId, request.requesterId)
+                    val approver = action.player
+                    requestManager.removeRequest(approver.uniqueId, request.requesterId)
+                    teleportService
+                        .executeTeleport(requester, approver.location, request.cost)
+                        .thenAccept { result ->
+                            requester.sendMessage(result.toMessage(approver.name, request.cost))
+                            if (result is TeleportResult.Success) {
+                                approver.sendMessage("${requester.name} があなたの元へテレポートしました".infoMessage())
+                            } else {
+                                approver.sendMessage("${requester.name} はテレポートできませんでした".errorMessage())
+                            }
                         }
-                        is TeleportResult.InsufficientBalance -> {
-                            requester.sendMessage("所持金が不足しているためテレポートできませんでした".errorMessage())
-                            action.player.sendMessage("${requester.name} の所持金が不足しています".errorMessage())
-                        }
-                        else -> {
-                            action.player.sendMessage("テレポート処理に失敗しました".errorMessage())
-                        }
-                    }
 
                     action.player.closeInventory()
                     GuiResult.Silent

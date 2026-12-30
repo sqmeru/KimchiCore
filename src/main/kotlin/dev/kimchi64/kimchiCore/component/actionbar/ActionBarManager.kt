@@ -1,10 +1,10 @@
 package dev.kimchi64.kimchiCore.component.actionbar
 
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
-import org.bukkit.scheduler.BukkitTask
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -18,7 +18,7 @@ object ActionBarManager {
 
     private val persistentProviders = ConcurrentHashMap<UUID, PersistentActionBarProvider>()
     private val temporaryNotifications = ConcurrentHashMap<UUID, Long>()
-    private var updateTask: BukkitTask? = null
+    private var updateTask: ScheduledTask? = null
 
     private const val UPDATE_INTERVAL_TICKS = 20L
     private const val TEMPORARY_NOTIFICATION_DURATION_MS = 2000L
@@ -85,9 +85,9 @@ object ActionBarManager {
 
     private fun startUpdateTask() {
         updateTask =
-            Bukkit.getScheduler().runTaskTimer(
+            Bukkit.getGlobalRegionScheduler().runAtFixedRate(
                 plugin,
-                Runnable {
+                {
                     val currentTime = System.currentTimeMillis()
 
                     for ((uuid, provider) in persistentProviders) {

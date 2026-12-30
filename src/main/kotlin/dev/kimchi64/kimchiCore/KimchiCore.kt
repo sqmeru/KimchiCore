@@ -141,7 +141,9 @@ class KimchiCore : JavaPlugin() {
 
         ActionBarManager.shutdown()
 
-        playerService.clearAllCache()
+        if (::playerService.isInitialized) {
+            playerService.clearAllCache()
+        }
 
         PlayerHeadCacheManager.clearAllCache()
 

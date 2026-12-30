@@ -1,8 +1,8 @@
 package dev.kimchi64.kimchiCore.domain.teleport
 
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportRequest
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask
 import org.bukkit.plugin.java.JavaPlugin
-import org.bukkit.scheduler.BukkitTask
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -14,9 +14,9 @@ class TeleportRequestManager(
     private val plugin: JavaPlugin,
     private val timeoutSeconds: Long = 60,
 ) {
-    // 受信者UUID -> リクエストリスト のマップ
-    private val pendingRequests = ConcurrentHashMap<UUID, MutableList<TeleportRequest>>()
-    private var cleanupTask: BukkitTask? = null
+    // Values are immutable lists swapped inside compute(): players in different regions touch them in parallel.
+    private val pendingRequests = ConcurrentHashMap<UUID, List<TeleportRequest>>()
+    private var cleanupTask: ScheduledTask? = null
 
     /**
      * リクエスト管理を開始します。
@@ -25,9 +25,9 @@ class TeleportRequestManager(
     fun start() {
         // 5秒（100tick）ごとに期限切れリクエストをクリーンアップ
         cleanupTask =
-            plugin.server.scheduler.runTaskTimer(
+            plugin.server.globalRegionScheduler.runAtFixedRate(
                 plugin,
-                Runnable {
+                {
                     cleanupExpiredRequests()
                 },
                 100L,
@@ -51,9 +51,9 @@ class TeleportRequestManager(
      * @return 追加に成功した場合はtrue
      */
     fun addRequest(request: TeleportRequest): Boolean {
-        val list = pendingRequests.getOrPut(request.targetId) { mutableListOf() }
-        list.removeIf { it.requesterId == request.requesterId }
-        list.add(request)
+        pendingRequests.compute(request.targetId) { _, requests ->
+            requests.orEmpty().filter { it.requesterId != request.requesterId } + request
+        }
         return true
     }
 
@@ -66,7 +66,6 @@ class TeleportRequestManager(
     fun getRequestsFor(targetId: UUID): List<TeleportRequest> =
         pendingRequests[targetId]
             ?.filter { !it.isExpired(timeoutSeconds) }
-            ?.toList()
             ?: emptyList()
 
     /**
@@ -80,13 +79,12 @@ class TeleportRequestManager(
         targetId: UUID,
         requesterId: UUID,
     ): TeleportRequest? {
-        val list = pendingRequests[targetId] ?: return null
-        val request = list.find { it.requesterId == requesterId }
-        list.removeIf { it.requesterId == requesterId }
-        if (list.isEmpty()) {
-            pendingRequests.remove(targetId)
+        var removed: TeleportRequest? = null
+        pendingRequests.computeIfPresent(targetId) { _, requests ->
+            removed = requests.find { it.requesterId == requesterId }
+            requests.filter { it.requesterId != requesterId }.ifEmpty { null }
         }
-        return request
+        return removed
     }
 
     /**
@@ -110,9 +108,10 @@ class TeleportRequestManager(
      * 期限切れリクエストをクリーンアップします。
      */
     private fun cleanupExpiredRequests() {
-        pendingRequests.forEach { (_, list) ->
-            list.removeIf { it.isExpired(timeoutSeconds) }
+        pendingRequests.keys.forEach { targetId ->
+            pendingRequests.computeIfPresent(targetId) { _, requests ->
+                requests.filter { !it.isExpired(timeoutSeconds) }.ifEmpty { null }
+            }
         }
-        pendingRequests.entries.removeIf { it.value.isEmpty() }
     }
 }

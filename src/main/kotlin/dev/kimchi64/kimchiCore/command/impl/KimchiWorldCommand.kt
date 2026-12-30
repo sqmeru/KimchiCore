@@ -6,13 +6,12 @@ import dev.kimchi64.kimchiCore.command.register.CommandResult
 import dev.kimchi64.kimchiCore.command.register.KimchiCommandContext
 import dev.kimchi64.kimchiCore.command.register.SuggestionContext
 import dev.kimchi64.kimchiCore.component.message.errorMessage
-import dev.kimchi64.kimchiCore.component.message.systemMessage
 import dev.kimchi64.kimchiCore.config.ConfigManager
 import dev.kimchi64.kimchiCore.config.model.WorldConfig
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
 import dev.kimchi64.kimchiCore.domain.money.toDollarString
-import dev.kimchi64.kimchiCore.domain.teleport.TeleportResult
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportService
+import dev.kimchi64.kimchiCore.domain.teleport.toMessage
 import dev.kimchi64.kimchiCore.gui.asGuiItem
 import dev.kimchi64.kimchiCore.gui.openGui
 import dev.kimchi64.kimchiCore.gui.result.GuiResult
@@ -202,20 +201,8 @@ class KimchiWorldCommand(
 
                     val destination = targetWorld.spawnLocation
 
-                    when (val result = teleportService.executeTeleport(action.player, destination, cost)) {
-                        is TeleportResult.Success -> {
-                            action.player.sendMessage(
-                                "${worldEntry.displayName} へテレポートしました (料金: ${cost.toDollarString()})".systemMessage(),
-                            )
-                        }
-                        is TeleportResult.InsufficientBalance -> {
-                            action.player.sendMessage(
-                                "所持金が不足しています (必要: ${cost.toDollarString()}, 所持: ${result.current.toDollarString()})".errorMessage(),
-                            )
-                        }
-                        else -> {
-                            action.player.sendMessage("テレポートに失敗しました".errorMessage())
-                        }
+                    teleportService.executeTeleport(action.player, destination, cost).thenAccept { result ->
+                        action.player.sendMessage(result.toMessage(worldEntry.displayName, cost))
                     }
 
                     action.player.closeInventory()

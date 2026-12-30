@@ -1,20 +1,43 @@
 package dev.kimchi64.kimchiCore.listener.player
 
+import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent
 import dev.kimchi64.kimchiCore.config.ConfigManager
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.title.Title
+import org.bukkit.NamespacedKey
+import org.bukkit.World
+import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
-import org.bukkit.event.player.PlayerChangedWorldEvent
+import org.bukkit.event.player.PlayerQuitEvent
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 class PlayerWorldTeleportListener : Listener {
     private val config = ConfigManager.get()
 
+    // PlayerChangedWorldEvent is never fired on Folia, so the change is detected from entity adds instead.
+    private val lastWorlds = ConcurrentHashMap<UUID, NamespacedKey>()
+
     @EventHandler
-    fun onTeleport(event: PlayerChangedWorldEvent) {
-        val player = event.player
-        val world = player.world
+    fun onAddToWorld(event: EntityAddToWorldEvent) {
+        val player = event.entity as? Player ?: return
+        val previous = lastWorlds.put(player.uniqueId, event.world.key)
+        if (previous == null || previous == event.world.key) return
+
+        showWorldTitle(player, event.world)
+    }
+
+    @EventHandler
+    fun onQuit(event: PlayerQuitEvent) {
+        lastWorlds.remove(event.player.uniqueId)
+    }
+
+    private fun showWorldTitle(
+        player: Player,
+        world: World,
+    ) {
         val confinedWorld = config.world
 
         val titleItem: Triple<String, String, NamedTextColor> =

@@ -2,18 +2,12 @@ name: KimchiCore
 version: ${version}
 main: dev.kimchi64.kimchiCore.KimchiCore
 loader: dev.kimchi64.kimchiCore.KimchiCoreLoader
-api-version: '1.21'
+api-version: '26.3'
+folia-supported: true
 prefix: KimchiCore
 load: STARTUP
 authors: [ Sho Sakuma (m1sk9), kimchi ]
 description: Core plugin for the kimchi server
-
-dependencies:
-  server:
-    Multiverse-Core:
-      load: BEFORE
-      required: true
-      join-classpath: true
 
 permissions:
   # Role

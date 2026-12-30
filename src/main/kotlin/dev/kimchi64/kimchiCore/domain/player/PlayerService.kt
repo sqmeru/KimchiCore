@@ -115,9 +115,7 @@ class PlayerService(
     ): Boolean {
         val result = playerRepository.setBalance(uuid, amount)
         if (result is RepositoryResult.Success) {
-            playerDataCache[uuid]?.let {
-                playerDataCache[uuid] = it.copy(balance = amount)
-            }
+            playerDataCache.computeIfPresent(uuid) { _, data -> data.copy(balance = amount) }
             return true
         }
 
@@ -140,9 +138,7 @@ class PlayerService(
     ): Boolean {
         val result = playerRepository.addBalance(uuid, amount)
         if (result is RepositoryResult.Success) {
-            playerDataCache[uuid]?.let {
-                playerDataCache[uuid] = it.copy(balance = it.balance + amount)
-            }
+            playerDataCache.computeIfPresent(uuid) { _, data -> data.copy(balance = data.balance + amount) }
             return true
         }
 
@@ -165,9 +161,7 @@ class PlayerService(
     ): Boolean {
         val result = playerRepository.subtractBalance(uuid, amount)
         if (result is RepositoryResult.Success) {
-            playerDataCache[uuid]?.let {
-                playerDataCache[uuid] = it.copy(balance = it.balance - amount)
-            }
+            playerDataCache.computeIfPresent(uuid) { _, data -> data.copy(balance = data.balance - amount) }
             return true
         }
 
@@ -198,12 +192,8 @@ class PlayerService(
     ): Boolean {
         val result = playerRepository.transferBalance(fromUuid, toUuid, amount)
         if (result is RepositoryResult.Success) {
-            playerDataCache[fromUuid]?.let {
-                playerDataCache[fromUuid] = it.copy(balance = it.balance - amount)
-            }
-            playerDataCache[toUuid]?.let {
-                playerDataCache[toUuid] = it.copy(balance = it.balance + amount)
-            }
+            playerDataCache.computeIfPresent(fromUuid) { _, data -> data.copy(balance = data.balance - amount) }
+            playerDataCache.computeIfPresent(toUuid) { _, data -> data.copy(balance = data.balance + amount) }
             return true
         }
 
@@ -288,9 +278,7 @@ class PlayerService(
     fun incrementKills(uuid: UUID): Boolean {
         val result = statsRepository.incrementKills(uuid)
         if (result is RepositoryResult.Success) {
-            statsDataCache[uuid]?.let {
-                statsDataCache[uuid] = it.copy(kills = it.kills + 1u)
-            }
+            statsDataCache.computeIfPresent(uuid) { _, data -> data.copy(kills = data.kills + 1u) }
             return true
         }
 
@@ -309,9 +297,7 @@ class PlayerService(
     fun incrementMobKills(uuid: UUID): Boolean {
         val result = statsRepository.incrementMobKills(uuid)
         if (result is RepositoryResult.Success) {
-            statsDataCache[uuid]?.let {
-                statsDataCache[uuid] = it.copy(mobKills = it.mobKills + 1u)
-            }
+            statsDataCache.computeIfPresent(uuid) { _, data -> data.copy(mobKills = data.mobKills + 1u) }
             return true
         }
 
@@ -330,9 +316,7 @@ class PlayerService(
     fun incrementDeaths(uuid: UUID): Boolean {
         val result = statsRepository.incrementDeaths(uuid)
         if (result is RepositoryResult.Success) {
-            statsDataCache[uuid]?.let {
-                statsDataCache[uuid] = it.copy(deaths = it.deaths + 1u)
-            }
+            statsDataCache.computeIfPresent(uuid) { _, data -> data.copy(deaths = data.deaths + 1u) }
             return true
         }
 
@@ -351,9 +335,7 @@ class PlayerService(
     fun incrementBlocksDestroyed(uuid: UUID): Boolean {
         val result = statsRepository.incrementBlocksDestroys(uuid)
         if (result is RepositoryResult.Success) {
-            statsDataCache[uuid]?.let {
-                statsDataCache[uuid] = it.copy(blocksDestroys = it.blocksDestroys + 1u)
-            }
+            statsDataCache.computeIfPresent(uuid) { _, data -> data.copy(blocksDestroys = data.blocksDestroys + 1u) }
             return true
         }
 
@@ -372,9 +354,7 @@ class PlayerService(
     fun incrementBlocksPlaced(uuid: UUID): Boolean {
         val result = statsRepository.incrementBlocksPlaces(uuid)
         if (result is RepositoryResult.Success) {
-            statsDataCache[uuid]?.let {
-                statsDataCache[uuid] = it.copy(blocksPlaces = it.blocksPlaces + 1u)
-            }
+            statsDataCache.computeIfPresent(uuid) { _, data -> data.copy(blocksPlaces = data.blocksPlaces + 1u) }
             return true
         }
 

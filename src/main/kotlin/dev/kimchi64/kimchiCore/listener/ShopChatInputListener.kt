@@ -36,20 +36,21 @@ class ShopChatInputListener(
 
         if (message.equals("cancel", ignoreCase = true)) {
             player.sendMessage("検索をキャンセルしました".infoMessage())
-            plugin.server.scheduler.runTask(
+            player.scheduler.run(
                 plugin,
-                Runnable {
+                {
                     shopMainGui.open(player)
                 },
+                null,
             )
             return
         }
 
         val results = ShopItemRegistry.search(message)
 
-        plugin.server.scheduler.runTask(
+        player.scheduler.run(
             plugin,
-            Runnable {
+            {
                 if (results.isEmpty()) {
                     player.sendMessage("'$message' に一致するアイテムが見つかりませんでした".errorMessage())
                     shopMainGui.open(player)
@@ -57,6 +58,7 @@ class ShopChatInputListener(
                     ShopSearchGui(moneyService, message, results, shopMainGui).open(player)
                 }
             },
+            null,
         )
     }
 

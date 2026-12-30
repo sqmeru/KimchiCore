@@ -9,7 +9,6 @@ import dev.kimchi64.kimchiCore.gui.result.ConfirmationResult
 import dev.kimchi64.kimchiCore.gui.template.showConfirmation
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
-import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -60,9 +59,9 @@ class TrashInventoryListener(
         }
 
         // NOTE: InventoryCloseEvent 内で GUI を開くと問題が発生するため、次のティックで実行 (これがいいのかは正直わからない)
-        Bukkit.getScheduler().runTask(
+        player.scheduler.run(
             plugin,
-            Runnable {
+            {
                 player.showConfirmation {
                     title = "売却・処分確認"
                     message = "${trashContents.size} アイテムを ${trashCost.toDollarString()} で売却・処分します．よろしいですか?"
@@ -93,6 +92,7 @@ class TrashInventoryListener(
                     }
                 }
             },
+            null,
         )
     }
 
