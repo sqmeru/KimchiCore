@@ -25,7 +25,7 @@ dependencies {
     compileOnly("dev.folia:folia-api:26.3.build.31-stable")
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8")
     // InvUI は Paper の library loader を通してロードするため compileOnly
-    compileOnly("xyz.xenondevs.invui:invui:2.6.0")
+    compileOnly("xyz.xenondevs.invui:invui:2.5.2")
 
     implementation("org.mariadb.jdbc:mariadb-java-client:3.5.8")
     implementation("org.jetbrains.exposed:exposed-core:$exposedVersion")

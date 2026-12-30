@@ -28,7 +28,7 @@ class KimchiCoreLoader : PluginLoader {
         // InvUI の依存関係を追加
         resolver.addDependency(
             Dependency(
-                DefaultArtifact("xyz.xenondevs.invui:invui:2.6.0"),
+                DefaultArtifact("xyz.xenondevs.invui:invui:2.5.2"),
                 null,
             ),
         )
