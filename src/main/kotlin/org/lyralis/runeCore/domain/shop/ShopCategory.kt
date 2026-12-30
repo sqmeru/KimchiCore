@@ -22,5 +22,4 @@ enum class ShopCategory(
     TOOLS_UTILITIES("ツール・ユーティリティ", "ツールと便利アイテム", Material.DIAMOND_PICKAXE),
     FOOD("食べ物", "食料アイテム", Material.GOLDEN_APPLE),
     MATERIALS("素材", "クラフト素材", Material.IRON_INGOT),
-    CUSTOM_ITEMS("カスタムアイテム", "サーバー独自のアイテム", Material.NETHER_STAR),
 }

@@ -31,7 +31,7 @@ class ShopMainGui(
             structure {
                 +"# # # # 1 # # # #"
                 +"# A B C D E F G #"
-                +"# H I . . . . S #"
+                +"# H . . . . . S #"
                 +"# # # # # # # # #"
             }
 
@@ -39,7 +39,7 @@ class ShopMainGui(
             decoration('.', Material.GRAY_STAINED_GLASS_PANE)
 
             val categories = ShopCategory.entries
-            val slots = listOf('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I')
+            val slots = listOf('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H')
 
             item('1') {
                 material = Material.EMERALD

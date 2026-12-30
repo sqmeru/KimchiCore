@@ -1,11 +1,9 @@
 package org.lyralis.runeCore.domain.shop.items
 
 import org.bukkit.Material
-import org.bukkit.inventory.ItemStack
 import org.lyralis.runeCore.domain.shop.ShopCategory
 import org.lyralis.runeCore.domain.shop.ShopItem
 import org.lyralis.runeCore.domain.shop.ShopItemRarity
-import org.lyralis.runeCore.item.ItemRegistry
 
 /**
  * 装飾ブロックカテゴリーのアイテム定義
@@ -17,7 +15,6 @@ enum class DecorativeBlocksShopItem(
     override val rarity: ShopItemRarity,
     override val description: List<String> = emptyList(),
     override val bulkPurchaseEnabled: Boolean = true,
-    override val customItemId: String? = null,
 ) : ShopItem {
     TORCH(Material.TORCH, "松明", 5uL, ShopItemRarity.COMMON),
     LANTERN(Material.LANTERN, "ランタン", 15uL, ShopItemRarity.UNCOMMON),
@@ -41,16 +38,6 @@ enum class DecorativeBlocksShopItem(
     ;
 
     override val category: ShopCategory = ShopCategory.DECORATIVE_BLOCKS
-
-    override fun createPurchaseItemStack(amount: Int): ItemStack {
-        val id = customItemId
-        return if (id != null) {
-            val customItem = ItemRegistry.getById(id)
-            customItem?.createItemStack(amount) ?: ItemStack(material, amount)
-        } else {
-            ItemStack(material, amount)
-        }
-    }
 
     companion object {
         fun all(): List<ShopItem> = entries.toList()

@@ -2,7 +2,6 @@ package org.lyralis.runeCore
 
 import org.bukkit.Bukkit
 import org.bukkit.plugin.java.JavaPlugin
-import org.lyralis.runeCore.command.impl.RuneCustomGiveCommand
 import org.lyralis.runeCore.command.impl.RuneDiceCommand
 import org.lyralis.runeCore.command.impl.RuneLogoutCommand
 import org.lyralis.runeCore.command.impl.RuneMenuCommand
@@ -41,9 +40,6 @@ import org.lyralis.runeCore.domain.teleport.TeleportService
 import org.lyralis.runeCore.gui.cache.PlayerHeadCacheCleanupTask
 import org.lyralis.runeCore.gui.cache.PlayerHeadCacheManager
 import org.lyralis.runeCore.gui.impl.shop.ShopMainGui
-import org.lyralis.runeCore.item.ItemRegistry
-import org.lyralis.runeCore.item.impl.debug.DebugCompassItem
-import org.lyralis.runeCore.listener.CustomItemInteractListener
 import org.lyralis.runeCore.listener.ShopChatInputListener
 import org.lyralis.runeCore.listener.TrashInventoryListener
 import org.lyralis.runeCore.listener.player.PlayerExperienceListener
@@ -84,12 +80,6 @@ class RuneCore : JavaPlugin() {
             return
         }
 
-        ItemRegistry.initialize(this)
-        ItemRegistry.registerAll(
-            DebugCompassItem,
-        )
-        logger.info("Registered ${ItemRegistry.getAllItems().size} items!")
-
         playerRepository = PlayerRepository()
         statsRepository = StatsRepository()
         settingsRepository = SettingsRepository()
@@ -116,7 +106,6 @@ class RuneCore : JavaPlugin() {
         CommandRegistry(this)
             .register(RuneExperienceCommand(experienceService))
             .register(RuneMoneyCommand(moneyService))
-            .register(RuneCustomGiveCommand())
             .register(RuneDiceCommand())
             .register(RuneLevelCommand(moneyService, experienceService))
             .register(RuneLogoutCommand())
@@ -148,7 +137,6 @@ class RuneCore : JavaPlugin() {
                 ),
             ).registerAll(lifecycleManager)
 
-        server.pluginManager.registerEvents(CustomItemInteractListener(), this)
         server.pluginManager.registerEvents(PlayerExperienceListener(playerService, experienceService, moneyService), this)
         server.pluginManager.registerEvents(PlayerLoginListener(playerService, logger), this)
         server.pluginManager.registerEvents(

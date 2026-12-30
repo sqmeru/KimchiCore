@@ -24,12 +24,6 @@ sealed class Permission(
     sealed class Admin(
         node: String,
     ) : Permission(node) {
-        object CustomGiveCommand : Admin("runecore.player.admin.command.customgive")
-
-        object DebugMode : Admin("runecore.player.admin.debugmode")
-
-        object DebugModeSwitchingGameMode : Admin("runecore.player.admin.debugmode.switchinggame")
-
         object ExperienceCommand : Admin("runecore.player.admin.command.experience")
 
         object ExperienceAddCommand : Admin("runecore.player.admin.command.experience.add")

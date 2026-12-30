@@ -17,7 +17,6 @@ import org.lyralis.runeCore.component.message.systemMessage
 import org.lyralis.runeCore.domain.money.MoneyService
 import org.lyralis.runeCore.gui.result.ConfirmationResult
 import org.lyralis.runeCore.gui.template.showConfirmation
-import org.lyralis.runeCore.item.ItemRegistry
 
 class TrashInventoryListener(
     private val plugin: Plugin,
@@ -43,15 +42,11 @@ class TrashInventoryListener(
         inventory.clear()
 
         val savedItems = trashContents.map { it.clone() }
-        val (customItems, vanillaItems) =
-            trashContents.partition {
-                ItemRegistry.isCustomItem(it)
-            }
 
         var trashCost = 0uL
         var isRare = false
 
-        vanillaItems.forEach { item ->
+        trashContents.forEach { item ->
             val itemMeta = item.itemMeta
             if (!isRare && itemMeta.hasRarity()) {
                 val itemLarity = itemMeta.rarity
@@ -61,16 +56,6 @@ class TrashInventoryListener(
             }
 
             trashCost += item.amount.toULong()
-        }
-
-        customItems.forEach { itemStack ->
-            val customItem = ItemRegistry.getFromItemStack(itemStack)!!
-            val rarityWeight = customItem.rarity.weight.toULong()
-            trashCost += rarityWeight * itemStack.amount.toULong()
-
-            if (rarityWeight < 20u) {
-                isRare = true
-            }
         }
 
         // NOTE: InventoryCloseEvent 内で GUI を開くと問題が発生するため、次のティックで実行 (これがいいのかは正直わからない)

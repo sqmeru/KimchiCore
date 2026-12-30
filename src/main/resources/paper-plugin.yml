@@ -28,13 +28,6 @@ permissions:
   runecore.player.admin.*:
     default: op
     children:
-      ## Debug mode
-      - runecore.player.admin.debugmode
-      - runecore.player.admin.debugmode.switchinggamemode
-
-      # Custom Item
-      - runecore.player.admin.command.customgive
-
       # Money
       - runecore.player.admin.command.money
       - runecore.player.admin.command.money.set

@@ -1,11 +1,9 @@
 package org.lyralis.runeCore.domain.shop.items
 
 import org.bukkit.Material
-import org.bukkit.inventory.ItemStack
 import org.lyralis.runeCore.domain.shop.ShopCategory
 import org.lyralis.runeCore.domain.shop.ShopItem
 import org.lyralis.runeCore.domain.shop.ShopItemRarity
-import org.lyralis.runeCore.item.ItemRegistry
 
 /**
  * レッドストーン関連アイテムカテゴリーのアイテム定義
@@ -17,7 +15,6 @@ enum class RedstoneBlocksShopItem(
     override val rarity: ShopItemRarity,
     override val description: List<String> = emptyList(),
     override val bulkPurchaseEnabled: Boolean = true,
-    override val customItemId: String? = null,
 ) : ShopItem {
     REDSTONE(Material.REDSTONE, "レッドストーンダスト", 15uL, ShopItemRarity.UNCOMMON),
     REDSTONE_TORCH(Material.REDSTONE_TORCH, "レッドストーントーチ", 12uL, ShopItemRarity.UNCOMMON),
@@ -45,16 +42,6 @@ enum class RedstoneBlocksShopItem(
     ;
 
     override val category: ShopCategory = ShopCategory.REDSTONE_BLOCKS
-
-    override fun createPurchaseItemStack(amount: Int): ItemStack {
-        val id = customItemId
-        return if (id != null) {
-            val customItem = ItemRegistry.getById(id)
-            customItem?.createItemStack(amount) ?: ItemStack(material, amount)
-        } else {
-            ItemStack(material, amount)
-        }
-    }
 
     companion object {
         fun all(): List<ShopItem> = entries.toList()

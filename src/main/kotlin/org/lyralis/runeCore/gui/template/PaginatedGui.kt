@@ -9,7 +9,6 @@ import org.bukkit.inventory.ItemStack
 import org.lyralis.runeCore.gui.annotation.GuiDsl
 import org.lyralis.runeCore.gui.handler.ClickAction
 import org.lyralis.runeCore.gui.result.GuiResult
-import org.lyralis.runeCore.item.impl.debug.DebugCompassItem.displayName
 import xyz.xenondevs.invui.gui.PagedGui
 import xyz.xenondevs.invui.item.ItemProvider
 import xyz.xenondevs.invui.item.impl.AbstractItem
@@ -20,19 +19,19 @@ import xyz.xenondevs.invui.window.Window
  * ページネーション付き GUI テンプレートビルダー
  *
  * ```kotlin
- * player.showPaginatedGui<CustomItem> {
+ * player.showPaginatedGui<ShopItem> {
  *     title = "アイテム一覧"
  *     itemsPerPage = 28
  *
- *     items(ItemRegistry.getAllItems())
+ *     items(ShopItemRegistry.all())
  *
- *     render { customItem ->
- *         customItem.createItemStack()
+ *     render { item ->
+ *         item.createPurchaseItemStack()
  *     }
  *
  *     onItemClick { item, action ->
  *         if (action.isLeftClick) {
- *             player.inventory.addItem(item.createItemStack())
+ *             player.inventory.addItem(item.createPurchaseItemStack())
  *             GuiResult.Success(Unit)
  *         } else {
  *             GuiResult.Silent
@@ -177,13 +176,13 @@ class PaginatedGuiBuilder<T> {
  * ページネーション付き GUI を表示する拡張関数
  *
  * ```kotlin
- * player.showPaginatedGui<CustomItem> {
+ * player.showPaginatedGui<ShopItem> {
  *     title = "アイテム一覧"
  *
- *     items(ItemRegistry.getAllItems())
+ *     items(ShopItemRegistry.all())
  *
  *     render { item ->
- *         item.createItemStack()
+ *         item.createPurchaseItemStack()
  *     }
  *
  *     onItemClick { item, action ->

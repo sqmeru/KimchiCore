@@ -1,11 +1,9 @@
 package org.lyralis.runeCore.domain.shop.items
 
 import org.bukkit.Material
-import org.bukkit.inventory.ItemStack
 import org.lyralis.runeCore.domain.shop.ShopCategory
 import org.lyralis.runeCore.domain.shop.ShopItem
 import org.lyralis.runeCore.domain.shop.ShopItemRarity
-import org.lyralis.runeCore.item.ItemRegistry
 
 /**
  * ツール・ユーティリティカテゴリーのアイテム定義
@@ -17,7 +15,6 @@ enum class ToolsUtilitiesShopItem(
     override val rarity: ShopItemRarity,
     override val description: List<String> = emptyList(),
     override val bulkPurchaseEnabled: Boolean = false,
-    override val customItemId: String? = null,
 ) : ShopItem {
     // 石の道具
     STONE_PICKAXE(Material.STONE_PICKAXE, "石のツルハシ", 30uL, ShopItemRarity.COMMON),
@@ -63,16 +60,6 @@ enum class ToolsUtilitiesShopItem(
     ;
 
     override val category: ShopCategory = ShopCategory.TOOLS_UTILITIES
-
-    override fun createPurchaseItemStack(amount: Int): ItemStack {
-        val id = customItemId
-        return if (id != null) {
-            val customItem = ItemRegistry.getById(id)
-            customItem?.createItemStack(amount) ?: ItemStack(material, amount)
-        } else {
-            ItemStack(material, amount)
-        }
-    }
 
     companion object {
         fun all(): List<ShopItem> = entries.toList()

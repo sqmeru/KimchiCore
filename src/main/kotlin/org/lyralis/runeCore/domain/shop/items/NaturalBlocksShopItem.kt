@@ -1,11 +1,9 @@
 package org.lyralis.runeCore.domain.shop.items
 
 import org.bukkit.Material
-import org.bukkit.inventory.ItemStack
 import org.lyralis.runeCore.domain.shop.ShopCategory
 import org.lyralis.runeCore.domain.shop.ShopItem
 import org.lyralis.runeCore.domain.shop.ShopItemRarity
-import org.lyralis.runeCore.item.ItemRegistry
 
 /**
  * 自然ブロックカテゴリーのアイテム定義
@@ -17,7 +15,6 @@ enum class NaturalBlocksShopItem(
     override val rarity: ShopItemRarity,
     override val description: List<String> = emptyList(),
     override val bulkPurchaseEnabled: Boolean = true,
-    override val customItemId: String? = null,
 ) : ShopItem {
     // 自然ブロック
     GRASS_BLOCK(Material.GRASS_BLOCK, "草ブロック", 8uL, ShopItemRarity.COMMON),
@@ -50,16 +47,6 @@ enum class NaturalBlocksShopItem(
     ;
 
     override val category: ShopCategory = ShopCategory.NATURAL_BLOCKS
-
-    override fun createPurchaseItemStack(amount: Int): ItemStack {
-        val id = customItemId
-        return if (id != null) {
-            val customItem = ItemRegistry.getById(id)
-            customItem?.createItemStack(amount) ?: ItemStack(material, amount)
-        } else {
-            ItemStack(material, amount)
-        }
-    }
 
     companion object {
         fun all(): List<ShopItem> = entries.toList()

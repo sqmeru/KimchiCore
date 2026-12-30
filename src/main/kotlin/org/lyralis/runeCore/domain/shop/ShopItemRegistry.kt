@@ -3,7 +3,6 @@ package org.lyralis.runeCore.domain.shop
 import org.bukkit.Material
 import org.lyralis.runeCore.domain.shop.items.BuildingBlocksShopItem
 import org.lyralis.runeCore.domain.shop.items.ColoredBlocksShopItem
-import org.lyralis.runeCore.domain.shop.items.CustomShopItem
 import org.lyralis.runeCore.domain.shop.items.DecorativeBlocksShopItem
 import org.lyralis.runeCore.domain.shop.items.FoodShopItem
 import org.lyralis.runeCore.domain.shop.items.MaterialsShopItem
@@ -30,7 +29,6 @@ object ShopItemRegistry {
             ToolsUtilitiesShopItem.all(),
             FoodShopItem.all(),
             MaterialsShopItem.all(),
-            CustomShopItem.all(),
         ).flatten()
     }
 

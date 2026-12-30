@@ -11,7 +11,6 @@ import org.lyralis.runeCore.domain.shop.ShopItem
 import org.lyralis.runeCore.domain.shop.ShopItemRegistry
 import org.lyralis.runeCore.gui.result.GuiResult
 import org.lyralis.runeCore.gui.template.showPaginatedGui
-import org.lyralis.runeCore.item.ItemRegistry
 
 /**
  * カテゴリー別アイテム一覧GUI
@@ -68,16 +67,7 @@ class ShopCategoryGui(
         val canAfford = balance >= shopItem.price
         val canAfford64 = balance >= shopItem.price * 64uL
 
-        val customItemId = shopItem.customItemId
-        val baseItem =
-            if (customItemId != null) {
-                ItemRegistry.getById(customItemId)?.createItemStack(1)
-                    ?: ItemStack(shopItem.material)
-            } else {
-                ItemStack(shopItem.material)
-            }
-
-        return baseItem.apply {
+        return ItemStack(shopItem.material).apply {
             editMeta { meta ->
                 meta.displayName(
                     Component.text(shopItem.displayName).color(shopItem.rarity.color),
