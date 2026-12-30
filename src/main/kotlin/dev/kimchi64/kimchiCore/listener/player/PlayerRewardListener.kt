@@ -40,7 +40,7 @@ class PlayerRewardListener(
             killer.sendMessage("${victim.name} を倒しました".infoMessage())
             victim.sendMessage("${killer.name} に倒されました".infoMessage())
             playerService.incrementKills(killer.uniqueId)
-            Bukkit.broadcast(
+            Bukkit.getServer().sendMessage(
                 "[PvP] ${killer.name} >>> ${victim.name}".systemMessage(),
             )
             return

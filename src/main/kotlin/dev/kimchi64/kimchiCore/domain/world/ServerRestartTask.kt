@@ -117,7 +117,7 @@ class ServerRestartTask(
         plugin.server.globalRegionScheduler.runDelayed(plugin, { plugin.server.shutdown() }, EVACUATION_TICKS)
     }
 
-    private fun broadcast(message: String) = plugin.server.broadcast(message.systemMessage())
+    private fun broadcast(message: String) = plugin.server.sendMessage(message.systemMessage())
 
     private fun logPlan() {
         val next = plan

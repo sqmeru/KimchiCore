@@ -38,7 +38,7 @@ class KimchiDiceCommand : KimchiCommand {
 
         return when (isBroadcast) {
             true -> {
-                Bukkit.broadcast("${context.playerOrThrow.name} がダイスを振りました。出た目は $result です".systemMessage())
+                Bukkit.getServer().sendMessage("${context.playerOrThrow.name} がダイスを振りました。出た目は $result です".systemMessage())
                 CommandResult.Silent
             }
             false -> {
