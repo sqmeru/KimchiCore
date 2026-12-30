@@ -224,6 +224,7 @@ Folia はワールドを地域 (リージョン) に分け，それぞれを別�
 - `BukkitScheduler` (`Bukkit.getScheduler()`) は使用できません．対象に応じて `EntityScheduler`, `RegionScheduler`, `GlobalRegionScheduler`, `AsyncScheduler` を使い分けます．
 - プレイヤーやブロックは，それを受け持つリージョンのスレッドからのみ操作します．別のプレイヤーを操作する場合は，そのプレイヤーの `scheduler` を使います．
 - テレポートは `TeleportService` を使用します．`Entity#teleport` は例外になります．
+- `PlayerJoinEvent` の中でテレポートさせないでください．リージョンが停止します．`player.scheduler` で後に回します．
 - 稼働中のワールドの作成・削除はできません．
 - `PlayerChangedWorldEvent` は発火しません．
 - 全員への告知は `server.sendMessage()` で送ります．`Bukkit.broadcast()` は権限を持つプレイヤーにしか届きません．

@@ -31,6 +31,7 @@ import dev.kimchi64.kimchiCore.domain.teleport.TeleportCostCalculator
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportRequestManager
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportService
 import dev.kimchi64.kimchiCore.domain.world.ResetStateStore
+import dev.kimchi64.kimchiCore.domain.world.ResourceSeedStore
 import dev.kimchi64.kimchiCore.domain.world.ResourceWorldService
 import dev.kimchi64.kimchiCore.domain.world.ServerRestartTask
 import dev.kimchi64.kimchiCore.domain.world.applyWorldRules
@@ -48,6 +49,7 @@ import org.bukkit.Bukkit
 import org.bukkit.plugin.java.JavaPlugin
 import xyz.xenondevs.invui.InvUI
 import java.time.Clock
+import java.time.LocalDateTime
 
 class KimchiCore : JavaPlugin() {
     private lateinit var databaseManager: DatabaseManager
@@ -94,13 +96,16 @@ class KimchiCore : JavaPlugin() {
 
         resourceWorldService = ResourceWorldService(this, config.world, config.spawn, teleportService, logger)
         applyWorldRules(this, config.world, resourceWorldService)
+        val resetStateStore = ResetStateStore(dataPath, logger)
+        val lastReset = resetStateStore.loadLastReset(LocalDateTime.now(config.restart.timezone))
         serverRestartTask =
             ServerRestartTask(
                 plugin = this,
                 restart = config.restart,
                 reset = config.reset,
                 resourceWorldService = resourceWorldService,
-                stateStore = ResetStateStore(dataPath, logger),
+                stateStore = resetStateStore,
+                seedStore = ResourceSeedStore(dataPath, logger),
                 clock = Clock.system(config.restart.timezone),
                 logger = logger,
             )
@@ -143,7 +148,7 @@ class KimchiCore : JavaPlugin() {
             PlayerWorldTeleportListener(resourceWorldService),
             this,
         )
-        server.pluginManager.registerEvents(ResourceWorldLogoutListener(this, resourceWorldService), this)
+        server.pluginManager.registerEvents(ResourceWorldLogoutListener(this, resourceWorldService, lastReset), this)
         server.pluginManager.registerEvents(TrashInventoryListener(this, moneyService), this)
         server.pluginManager.registerEvents(ShopChatInputListener(this, moneyService, shopMainGui), this)
 

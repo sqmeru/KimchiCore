@@ -251,6 +251,8 @@ There is no main thread: every region ticks on its own thread.
 - Touch players and blocks only from the thread that owns them; use `player.scheduler` for another player
 - Teleport through `TeleportService`; `Entity#teleport` throws
 - Worlds cannot be created or unloaded at runtime， so the resource worlds come from `server-setup/shigen-datapack` and are deleted by `server-setup/shigen-reset.sh` before startup
+- Each reset gets a new seed: `ResourceSeedStore` prepares patched world settings and the reset script puts them in place; recheck this on every Minecraft update
+- Never teleport from within `PlayerJoinEvent`; it crashes the region， so defer it with `player.scheduler`
 - `PlayerChangedWorldEvent` is never fired
 - Datapack dimensions report `World.Environment.CUSTOM`， even the nether and end ones
 - Use `server.sendMessage()` for announcements; `Bukkit.broadcast()` only reaches players with a permission

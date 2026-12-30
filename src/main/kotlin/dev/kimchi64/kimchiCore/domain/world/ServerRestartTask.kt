@@ -10,6 +10,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.LocalDateTime
 import java.util.logging.Logger
+import kotlin.random.Random
 
 private const val TICKS_PER_SECOND = 20L
 private const val EVACUATION_TICKS = 10 * TICKS_PER_SECOND
@@ -25,6 +26,7 @@ class ServerRestartTask(
     private val reset: ResetConfig,
     private val resourceWorldService: ResourceWorldService,
     private val stateStore: ResetStateStore,
+    private val seedStore: ResourceSeedStore,
     private val clock: Clock,
     private val logger: Logger,
 ) {
@@ -114,6 +116,7 @@ class ServerRestartTask(
         }
 
         stop()
+        seedStore.prepare(resourceWorldService.loadedResourceWorlds().associate { it.key.value() to it.worldPath }, Random.nextLong())
         if (stateStore.requestReset(now)) {
             broadcast("資源ワールドをリセットするため，まもなくサーバーを再起動します")
         } else {
