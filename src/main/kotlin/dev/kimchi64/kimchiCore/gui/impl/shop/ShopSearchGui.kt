@@ -3,6 +3,7 @@ package dev.kimchi64.kimchiCore.gui.impl.shop
 import dev.kimchi64.kimchiCore.component.message.errorMessage
 import dev.kimchi64.kimchiCore.component.message.infoMessage
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
+import dev.kimchi64.kimchiCore.domain.money.toDollarString
 import dev.kimchi64.kimchiCore.domain.shop.ShopItem
 import dev.kimchi64.kimchiCore.gui.result.GuiResult
 import dev.kimchi64.kimchiCore.gui.template.showPaginatedGui
@@ -81,7 +82,7 @@ class ShopSearchGui(
                         .text("§7レア度: ")
                         .append(Component.text(shopItem.rarity.displayName).color(shopItem.rarity.color)),
                 )
-                loreList.add(Component.text("§7価格: §e${shopItem.price} Rune"))
+                loreList.add(Component.text("§7価格: §e${shopItem.price.toDollarString()}"))
                 loreList.add(Component.empty())
 
                 if (canAfford) {
@@ -118,7 +119,7 @@ class ShopSearchGui(
                 player.world.dropItemNaturally(player.location, excess)
             }
 
-            player.sendMessage("${shopItem.displayName} x$amount を購入しました ($totalPrice Rune)".infoMessage())
+            player.sendMessage("${shopItem.displayName} x$amount を購入しました (${totalPrice.toDollarString()})".infoMessage())
         } else {
             player.sendMessage("残高が不足しています".errorMessage())
         }

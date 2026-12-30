@@ -8,6 +8,7 @@ import dev.kimchi64.kimchiCore.command.register.SuggestionContext
 import dev.kimchi64.kimchiCore.component.message.infoMessage
 import dev.kimchi64.kimchiCore.component.message.systemMessage
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
+import dev.kimchi64.kimchiCore.domain.money.toDollarString
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportCostCalculator
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportRequest
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportRequestManager
@@ -41,7 +42,7 @@ class KimchiTppCommand(
         val balance = moneyService.getBalance(player.uniqueId)
         if (balance < cost) {
             return CommandResult.Failure.Custom(
-                "所持金が足りません (所持金: $balance Rune / 必要: $cost Rune)",
+                "所持金が足りません (所持金: ${balance.toDollarString()} / 必要: ${cost.toDollarString()})",
             )
         }
 
@@ -56,10 +57,10 @@ class KimchiTppCommand(
 
         requestManager.addRequest(request)
 
-        target.sendMessage("${player.name} からテレポートリクエストが届きました (料金: $cost Rune)".systemMessage())
+        target.sendMessage("${player.name} からテレポートリクエストが届きました (料金: ${cost.toDollarString()})".systemMessage())
         target.sendMessage("/tpa で承認、/tpc で却下できます".infoMessage())
 
-        return CommandResult.Success("${target.name} にテレポートリクエストを送信しました (料金: $cost Rune)")
+        return CommandResult.Success("${target.name} にテレポートリクエストを送信しました (料金: ${cost.toDollarString()})")
     }
 
     override fun suggest(context: SuggestionContext): List<String> =

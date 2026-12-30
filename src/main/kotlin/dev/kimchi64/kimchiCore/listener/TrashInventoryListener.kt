@@ -4,6 +4,7 @@ import dev.kimchi64.kimchiCore.command.impl.TRASH_INV_NAME
 import dev.kimchi64.kimchiCore.component.message.infoMessage
 import dev.kimchi64.kimchiCore.component.message.systemMessage
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
+import dev.kimchi64.kimchiCore.domain.money.toDollarString
 import dev.kimchi64.kimchiCore.gui.result.ConfirmationResult
 import dev.kimchi64.kimchiCore.gui.template.showConfirmation
 import net.kyori.adventure.text.Component
@@ -64,7 +65,7 @@ class TrashInventoryListener(
             Runnable {
                 player.showConfirmation {
                     title = "売却・処分確認"
-                    message = "${trashContents.size} アイテムを $trashCost Rune で売却・処分します．よろしいですか?"
+                    message = "${trashContents.size} アイテムを ${trashCost.toDollarString()} で売却・処分します．よろしいですか?"
                     confirmText = "売却する${
                         if (isRare) {
                             " - 警告: 高価なアイテムが売却されようとしています"
@@ -80,7 +81,7 @@ class TrashInventoryListener(
                         when (result) {
                             ConfirmationResult.Confirmed -> {
                                 moneyService.addBalance(player, trashCost)
-                                player.sendMessage("${trashContents.size} アイテムを $trashCost Rune で売却・処分しました".infoMessage())
+                                player.sendMessage("${trashContents.size} アイテムを ${trashCost.toDollarString()} で売却・処分しました".infoMessage())
                             }
                             ConfirmationResult.Denied -> {
                                 returnItemsToPlayer(player, savedItems)

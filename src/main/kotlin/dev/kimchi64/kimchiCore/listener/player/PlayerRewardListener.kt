@@ -70,7 +70,7 @@ class PlayerRewardListener(
         if (tool.containsEnchantment(Enchantment.SILK_TOUCH)) {
             ActionBarManager.showTemporaryNotification(
                 player,
-                Component.text("+0Rune (シルクタッチでの破壊)").color(NamedTextColor.WHITE),
+                Component.text("+$0 (シルクタッチでの破壊)").color(NamedTextColor.WHITE),
             )
             return
         }

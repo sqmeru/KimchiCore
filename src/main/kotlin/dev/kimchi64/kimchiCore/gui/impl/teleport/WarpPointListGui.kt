@@ -6,6 +6,7 @@ import dev.kimchi64.kimchiCore.config.model.TeleportConfig
 import dev.kimchi64.kimchiCore.database.repository.RepositoryResult
 import dev.kimchi64.kimchiCore.database.repository.WarpPointRepository
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
+import dev.kimchi64.kimchiCore.domain.money.toDollarString
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportCostCalculator
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportResult
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportService
@@ -70,7 +71,7 @@ class WarpPointListGui(
                         lore(
                             "",
                             "§7登録数: §f${warpPoints.size}/$totalSlots",
-                            "§7所持金: §6$balance Rune",
+                            "§7所持金: §6${balance.toDollarString()}",
                             "",
                             "§7ワープポイントをクリックして",
                             "§7テレポートできます",
@@ -99,7 +100,7 @@ class WarpPointListGui(
                                     "",
                                     "§7ワールド: §f${warpPoint.worldName}",
                                     "§7座標: §f${warpPoint.x.toInt()}, ${warpPoint.y.toInt()}, ${warpPoint.z.toInt()}",
-                                    "§7料金: §6$cost Rune",
+                                    "§7料金: §6${cost.toDollarString()}",
                                     "",
                                     if (canAfford) "§a左クリックでテレポート" else "§c残高が不足しています",
                                 )
@@ -164,8 +165,8 @@ class WarpPointListGui(
                             "§7ワールド: §f${warpPoint.worldName}",
                             "§7座標: §f${warpPoint.x.toInt()}, ${warpPoint.y.toInt()}, ${warpPoint.z.toInt()}",
                             "",
-                            "§7料金: §6$cost Rune",
-                            "§7所持金: §6$balance Rune",
+                            "§7料金: §6${cost.toDollarString()}",
+                            "§7所持金: §6${balance.toDollarString()}",
                             "",
                             if (canAfford) "§a料金を支払えます" else "§c料金が不足しています",
                         )
@@ -190,12 +191,12 @@ class WarpPointListGui(
                     when (val result = teleportService.executeTeleport(action.player, location, cost)) {
                         is TeleportResult.Success -> {
                             action.player.sendMessage(
-                                "${warpPoint.name} へテレポートしました (料金: $cost Rune)".systemMessage(),
+                                "${warpPoint.name} へテレポートしました (料金: ${cost.toDollarString()})".systemMessage(),
                             )
                         }
                         is TeleportResult.InsufficientBalance -> {
                             action.player.sendMessage(
-                                "所持金が不足しています (必要: $cost Rune, 所持: ${result.current} Rune)".errorMessage(),
+                                "所持金が不足しています (必要: ${cost.toDollarString()}, 所持: ${result.current.toDollarString()})".errorMessage(),
                             )
                         }
                         else -> {

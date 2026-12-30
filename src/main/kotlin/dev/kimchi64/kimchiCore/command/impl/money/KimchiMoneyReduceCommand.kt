@@ -6,6 +6,7 @@ import dev.kimchi64.kimchiCore.command.annotation.PlayerOnlyCommand
 import dev.kimchi64.kimchiCore.command.register.CommandResult
 import dev.kimchi64.kimchiCore.command.register.KimchiCommandContext
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
+import dev.kimchi64.kimchiCore.domain.money.toDollarString
 import dev.kimchi64.kimchiCore.permission.Permission
 import org.bukkit.Bukkit
 
@@ -36,6 +37,6 @@ class KimchiMoneyReduceCommand(
             moneyService.subtractBalance(targetPlayer, amount)
                 ?: return CommandResult.Failure.ExecutionFailed("所持金の減少処理に失敗しました")
 
-        return CommandResult.Success("$target の所持金から $amount 減らしました (現在の所持金: $newMoney Rune)")
+        return CommandResult.Success("$target の所持金から ${amount.toDollarString()} 減らしました (現在の所持金: ${newMoney.toDollarString()})")
     }
 }

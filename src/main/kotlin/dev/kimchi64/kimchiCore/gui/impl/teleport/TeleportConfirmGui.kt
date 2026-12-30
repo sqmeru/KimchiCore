@@ -4,6 +4,7 @@ import dev.kimchi64.kimchiCore.component.message.errorMessage
 import dev.kimchi64.kimchiCore.component.message.infoMessage
 import dev.kimchi64.kimchiCore.component.message.systemMessage
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
+import dev.kimchi64.kimchiCore.domain.money.toDollarString
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportRequest
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportRequestManager
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportResult
@@ -53,7 +54,7 @@ class TeleportConfirmGui(
                         lore(
                             "",
                             "§7送信者: §f${request.requesterName}",
-                            "§7料金: §6${request.cost} Rune",
+                            "§7料金: §6${request.cost.toDollarString()}",
                             "",
                         )
                     }
@@ -92,7 +93,7 @@ class TeleportConfirmGui(
                     ) {
                         is TeleportResult.Success -> {
                             requester.sendMessage(
-                                "${action.player.name} へテレポートしました (料金: ${request.cost} Rune)".systemMessage(),
+                                "${action.player.name} へテレポートしました (料金: ${request.cost.toDollarString()})".systemMessage(),
                             )
                             action.player.sendMessage("${requester.name} があなたの元へテレポートしました".infoMessage())
                             requestManager.removeRequest(action.player.uniqueId, request.requesterId)

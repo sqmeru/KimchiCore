@@ -17,7 +17,7 @@ class KimchiMoneyCommand(
 ) : KimchiCommand {
     override val name = "money"
     override val description = "所持金を管理します"
-    override val aliases = listOf("rune")
+    override val aliases = listOf("dollar")
 
     override val subcommands: List<KimchiCommand> =
         listOf(

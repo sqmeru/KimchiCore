@@ -2,6 +2,7 @@ package dev.kimchi64.kimchiCore.gui.impl.shop
 
 import dev.kimchi64.kimchiCore.component.message.infoMessage
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
+import dev.kimchi64.kimchiCore.domain.money.toDollarString
 import dev.kimchi64.kimchiCore.domain.shop.ShopCategory
 import dev.kimchi64.kimchiCore.gui.asGuiItem
 import dev.kimchi64.kimchiCore.gui.openGui
@@ -43,7 +44,7 @@ class ShopMainGui(
 
             item('1') {
                 material = Material.EMERALD
-                displayName = "所持金: §6$balance §eRune"
+                displayName = "所持金: §6${balance.toDollarString()}"
                 lore =
                     listOf(
                         "",

@@ -6,6 +6,7 @@ import dev.kimchi64.kimchiCore.command.annotation.PlayerOnlyCommand
 import dev.kimchi64.kimchiCore.command.register.CommandResult
 import dev.kimchi64.kimchiCore.command.register.KimchiCommandContext
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
+import dev.kimchi64.kimchiCore.domain.money.toDollarString
 import dev.kimchi64.kimchiCore.permission.Permission
 import org.bukkit.Bukkit
 
@@ -36,6 +37,6 @@ class KimchiMoneySetCommand(
             moneyService.setBalance(targetPlayer, amount)
                 ?: return CommandResult.Failure.ExecutionFailed("所持金のセットに失敗しました")
 
-        return CommandResult.Success("$target の所持金を $newMoney Rune にセットしました")
+        return CommandResult.Success("$target の所持金を ${newMoney.toDollarString()} にセットしました")
     }
 }

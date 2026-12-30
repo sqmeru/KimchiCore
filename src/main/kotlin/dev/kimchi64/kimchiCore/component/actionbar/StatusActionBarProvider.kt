@@ -1,10 +1,9 @@
 package dev.kimchi64.kimchiCore.component.actionbar
 
+import dev.kimchi64.kimchiCore.domain.money.toDollarString
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.entity.Player
-import java.text.NumberFormat
-import java.util.Locale
 import java.util.UUID
 
 /**
@@ -17,18 +16,12 @@ class StatusActionBarProvider(
 ) : PersistentActionBarProvider {
     override fun getContent(player: Player): Component {
         val balance = balanceProvider(player.uniqueId)
-        val formattedBalance = formatBalance(balance)
         val ping = player.ping
 
         return Component
-            .text("$formattedBalance Rune", NamedTextColor.GOLD)
+            .text(balance.toDollarString(), NamedTextColor.GOLD)
             .append(Component.text(" | ", NamedTextColor.GRAY))
             .append(Component.text("${ping}ms", getPingColor(ping)))
-    }
-
-    private fun formatBalance(balance: ULong): String {
-        val formatter = NumberFormat.getNumberInstance(Locale.JAPAN)
-        return formatter.format(balance.toLong())
     }
 
     private fun getPingColor(ping: Int): NamedTextColor =

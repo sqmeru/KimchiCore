@@ -4,6 +4,7 @@ import dev.kimchi64.kimchiCore.command.KimchiCommand
 import dev.kimchi64.kimchiCore.command.annotation.PlayerOnlyCommand
 import dev.kimchi64.kimchiCore.command.register.CommandResult
 import dev.kimchi64.kimchiCore.command.register.KimchiCommandContext
+import dev.kimchi64.kimchiCore.domain.money.toDollarString
 import dev.kimchi64.kimchiCore.domain.player.PlayerService
 import dev.kimchi64.kimchiCore.gui.getCachedPlayerHead
 import dev.kimchi64.kimchiCore.gui.openGui
@@ -59,12 +60,12 @@ class KimchiPlayerInfoCommand(
                     mapOf(
                         'M' to
                             InfoItemData(
-                                displayName = "ルーン",
+                                displayName = "所持金",
                                 material = Material.EMERALD,
                                 lore =
                                     listOf(
                                         "",
-                                        "§7現在の所持金: §6${playerData.balance} §7Rune",
+                                        "§7現在の所持金: §6${playerData.balance.toDollarString()}",
                                     ),
                                 command = null,
                             ),

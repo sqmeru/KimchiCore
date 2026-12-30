@@ -38,8 +38,8 @@ class PlayerPresenceListener(
             // TODO: チュートリアルの処理を入れる?
             event.joinMessage(Component.text("初参加の ${player.name} がログインしました! ようこそ!").color(NamedTextColor.LIGHT_PURPLE))
             player.sendMessage(Component.text(config.plugin.firstMotd.joinToString("\n"), NamedTextColor.LIGHT_PURPLE))
-            moneyService.addBalance(player, config.plugin.tutorialRune.toULong())
-                ?: player.sendMessage("チュートリアルの際に付与される Rune が正しく入手できませんでした。運営に連絡してください".errorMessage())
+            moneyService.addBalance(player, config.plugin.tutorialDollar.toULong())
+                ?: player.sendMessage("チュートリアルの際に付与される所持金が正しく入手できませんでした。運営に連絡してください".errorMessage())
             return
         }
 

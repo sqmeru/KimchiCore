@@ -16,7 +16,7 @@ plugin:
       - "KimchiCore へようこそ!"
       - "まずはチュートリアルを受けましょう!"
     ### 初見プレイヤーに最初に支給される所持金
-    tutorialRune: 1000
+    tutorialDollar: 1000
 
 # データベース設定
 database:
@@ -54,9 +54,9 @@ teleport:
   defaultWarpSlots: 3
   ## テレポート料金設定
   costs:
-    ### 最大料金 (Rune)
+    ### 最大料金 (ドル)
     maxCost: 3000
-    ### ワールド間移動の基本料金 (Rune)
+    ### ワールド間移動の基本料金 (ドル)
     crossWorldBaseCost: 150
 
   # ワールド設定

@@ -10,7 +10,7 @@ import org.bukkit.inventory.ItemStack
  *
  * @property material 販売するマテリアル
  * @property displayName 日本語の表示名
- * @property price 販売価格 (Rune)
+ * @property price 販売価格 (ドル)
  * @property category 所属カテゴリー
  * @property rarity レア度
  * @property description アイテムの説明（lore として表示）

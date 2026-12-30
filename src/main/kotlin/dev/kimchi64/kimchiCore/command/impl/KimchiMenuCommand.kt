@@ -5,6 +5,7 @@ import dev.kimchi64.kimchiCore.command.annotation.PlayerOnlyCommand
 import dev.kimchi64.kimchiCore.command.register.CommandResult
 import dev.kimchi64.kimchiCore.command.register.KimchiCommandContext
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
+import dev.kimchi64.kimchiCore.domain.money.toDollarString
 import dev.kimchi64.kimchiCore.gui.getCachedPlayerHead
 import dev.kimchi64.kimchiCore.gui.openGui
 import dev.kimchi64.kimchiCore.gui.result.GuiResult
@@ -96,7 +97,7 @@ class KimchiMenuCommand(
                                         "§7ゴミ箱を開きます",
                                         "§7不要なアイテムを売却・処分することができます",
                                         "",
-                                        "§cアイテムはルーンと交換されます",
+                                        "§cアイテムはお金と交換されます",
                                         "§c一度捨てたアイテムは帰ってきません",
                                         "",
                                         "§aクリックで開く",
@@ -170,7 +171,7 @@ class KimchiMenuCommand(
                             displayName = player.name
                             lore {
                                 +""
-                                +"§7所持金: §6$money §7Rune"
+                                +"§7所持金: §6${money.toDollarString()}"
                                 +""
                                 +"§8UUID: §7${player.uniqueId}"
                                 +"§8Ping値: §7${player.ping}ms"

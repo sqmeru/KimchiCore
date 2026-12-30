@@ -1,6 +1,7 @@
 package dev.kimchi64.kimchiCore.domain.teleport
 
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
+import dev.kimchi64.kimchiCore.domain.money.toDollarString
 import org.bukkit.Location
 import org.bukkit.entity.Player
 import java.util.logging.Logger
@@ -79,7 +80,7 @@ class TeleportService(
         player.teleport(destination)
 
         logger.fine(
-            "${player.name} teleported to ${destination.world?.name}:${destination.blockX},${destination.blockY},${destination.blockZ} (cost: $cost Rune)",
+            "${player.name} teleported to ${destination.world?.name}:${destination.blockX},${destination.blockY},${destination.blockZ} (cost: ${cost.toDollarString()})",
         )
 
         return TeleportResult.Success(newBalance)

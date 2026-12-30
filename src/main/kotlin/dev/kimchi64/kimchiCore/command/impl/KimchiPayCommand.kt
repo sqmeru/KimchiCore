@@ -6,6 +6,7 @@ import dev.kimchi64.kimchiCore.command.register.CommandResult
 import dev.kimchi64.kimchiCore.command.register.KimchiCommandContext
 import dev.kimchi64.kimchiCore.component.message.systemMessage
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
+import dev.kimchi64.kimchiCore.domain.money.toDollarString
 
 @PlayerOnlyCommand
 class KimchiPayCommand(
@@ -44,7 +45,9 @@ class KimchiPayCommand(
             moneyService.transferBalance(player, targetPlayer, amount)
                 ?: return CommandResult.Failure.ExecutionFailed("送金処理に失敗しました。送金する金額が手元にあるか確認してください")
 
-        targetPlayer.sendMessage("${player.name} から $amount Rune が送金されました (現在の所持金: ${result.second} Rune)".systemMessage())
-        return CommandResult.Success("${targetPlayer.name} に $amount Rune を送金しました (現在の所持金: ${result.first} Rune)")
+        targetPlayer.sendMessage(
+            "${player.name} から ${amount.toDollarString()} が送金されました (現在の所持金: ${result.second.toDollarString()})".systemMessage(),
+        )
+        return CommandResult.Success("${targetPlayer.name} に ${amount.toDollarString()} を送金しました (現在の所持金: ${result.first.toDollarString()})")
     }
 }

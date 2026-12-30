@@ -1,6 +1,7 @@
 package dev.kimchi64.kimchiCore.gui.impl.teleport
 
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
+import dev.kimchi64.kimchiCore.domain.money.toDollarString
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportRequest
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportRequestManager
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportService
@@ -71,7 +72,7 @@ class TeleportRequestSelectGui(
                                 displayName = "§e${request.requesterName}"
                                 lore(
                                     "",
-                                    "§7料金: §6${request.cost} Rune",
+                                    "§7料金: §6${request.cost.toDollarString()}",
                                     "§7残り時間: §f${request.remainingSeconds()}秒",
                                     "",
                                     "§aクリックで確認画面を開く",
