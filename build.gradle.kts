@@ -90,7 +90,7 @@ dokka {
     }
     pluginsConfiguration {
         html {
-            footerMessage.set("© 2025 Sho Sakuma and Rune of Mer DevTeam")
+            footerMessage.set("© 2025-2026 kimchi5005")
         }
     }
     dokkaSourceSets {
