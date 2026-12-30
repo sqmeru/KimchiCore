@@ -59,23 +59,49 @@ teleport:
     ### ワールド間移動の基本料金 (ドル)
     crossWorldBaseCost: 150
 
-  # ワールド設定
-  # name - ワールドの名前 (KimchiCore はワールドの判定を名前ベース行うため，正しく指定してください)
-  # crossWorldCost - ワールド間移動の追加料金 (teleport.costs.crossWorldBaseCost の計算で使用されます)
-  world:
-    ## 生活ワールド - プレイヤーが生活するワールド
-    life:
-      name: "world_life"
-      crossWorldCost: 20
-    ## 資源ワールド - プレイヤーが資源を確保するワールド
-    resource:
-      name: "world_resource"
-      crossWorldCost: 50
-    ## 資源ネザーワールド - プレイヤーが資源を確保するネザーワールド
-    resourceNether:
-      name: "world_resource_nether"
-      crossWorldCost: 55
-    ## 資源エンドワールド - プレイヤーが資源を確保するネザーワールド
-    resourceEnd:
-      name: "world_resource_end"
-      crossWorldCost: 55
+# ワールド設定
+# ワールド名 (例: world) またはキー (例: minecraft:shigen) を指定します．
+# Folia は稼働中のワールド作成に対応していないため，資源ワールドはデータパックで追加してください (server-setup/ を参照)．
+world:
+  ## 生活ワールド
+  life: "world"
+  ## 資源ワールド
+  resource: "minecraft:shigen"
+  ## 資源ネザー
+  resourceNether: "minecraft:shigen_nether"
+  ## 資源エンド
+  resourceEnd: "minecraft:shigen_end"
+  ## 全ワールドで，死亡してもアイテムを落とさないようにするか
+  keepInventory: true
+  ## 資源ワールドのワールドボーダーの半径 (ブロック)．0 で変更しない
+  resourceBorderRadius: 0
+  ## 資源ワールドで PvP を許可するか
+  resourcePvp: false
+
+# /spawn の移動先 (生活ワールドの座標)
+spawn:
+  x: -47.5
+  y: 65
+  z: 16.5
+
+# 毎日の再起動
+# プラグインはサーバーを停止するだけなので，Docker の `restart: unless-stopped` などで自動的に起動するようにしてください．
+restart:
+  enabled: true
+  time: "04:00"
+  timezone: "Asia/Tokyo"
+  ## 再起動の何分前・何秒前に予告するか
+  warnMinutes: [30, 10, 5, 3, 2, 1]
+  warnSeconds: [30]
+  ## 残り何秒からカウントダウンするか
+  countdownSeconds: 10
+
+# 資源ワールドの週次リセット
+# 毎日の再起動が有効な場合は，この日時を過ぎた最初の再起動に合わせて行われます．
+resourceReset:
+  enabled: true
+  day: "MONDAY"
+  time: "04:00"
+  ## shutdown - サーバーを再起動し，起動前スクリプト (server-setup/shigen-reset.sh) にワールドを削除させる
+  ## close - 入場だけを止め，ワールドの削除は手動で行う
+  action: "shutdown"

@@ -1,7 +1,8 @@
 package dev.kimchi64.kimchiCore.listener.player
 
 import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent
-import dev.kimchi64.kimchiCore.config.ConfigManager
+import dev.kimchi64.kimchiCore.domain.world.ResourceWorldService
+import dev.kimchi64.kimchiCore.domain.world.WorldDestination
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.title.Title
@@ -14,9 +15,9 @@ import org.bukkit.event.player.PlayerQuitEvent
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-class PlayerWorldTeleportListener : Listener {
-    private val config = ConfigManager.get()
-
+class PlayerWorldTeleportListener(
+    private val resourceWorldService: ResourceWorldService,
+) : Listener {
     // PlayerChangedWorldEvent is never fired on Folia, so the change is detected from entity adds instead.
     private val lastWorlds = ConcurrentHashMap<UUID, NamespacedKey>()
 
@@ -38,17 +39,17 @@ class PlayerWorldTeleportListener : Listener {
         player: Player,
         world: World,
     ) {
-        val confinedWorld = config.world
-
         val titleItem: Triple<String, String, NamedTextColor> =
-            when (world.name) {
-                confinedWorld.life.name -> {
+            when (world) {
+                resourceWorldService.worldOf(WorldDestination.LIFE) -> {
                     Triple("生活ワールド", "家を建てたり，町を作ったりできる生活型コンテンツ", NamedTextColor.AQUA)
                 }
 
-                else -> {
+                in resourceWorldService.loadedResourceWorlds() -> {
                     Triple("資源ワールド", "生活のために必要な資源を確保できる生活型コンテンツ", NamedTextColor.GREEN)
                 }
+
+                else -> return
             }
 
         player.showTitle(

@@ -5,278 +5,96 @@ import dev.kimchi64.kimchiCore.command.annotation.PlayerOnlyCommand
 import dev.kimchi64.kimchiCore.command.register.CommandResult
 import dev.kimchi64.kimchiCore.command.register.KimchiCommandContext
 import dev.kimchi64.kimchiCore.command.register.SuggestionContext
-import dev.kimchi64.kimchiCore.component.message.errorMessage
-import dev.kimchi64.kimchiCore.config.ConfigManager
-import dev.kimchi64.kimchiCore.config.model.WorldConfig
-import dev.kimchi64.kimchiCore.domain.money.MoneyService
-import dev.kimchi64.kimchiCore.domain.money.toDollarString
-import dev.kimchi64.kimchiCore.domain.teleport.TeleportService
-import dev.kimchi64.kimchiCore.domain.teleport.toMessage
+import dev.kimchi64.kimchiCore.domain.world.ResourceWorldService
+import dev.kimchi64.kimchiCore.domain.world.WorldDestination
+import dev.kimchi64.kimchiCore.domain.world.toMessage
 import dev.kimchi64.kimchiCore.gui.asGuiItem
 import dev.kimchi64.kimchiCore.gui.openGui
 import dev.kimchi64.kimchiCore.gui.result.GuiResult
+import dev.kimchi64.kimchiCore.gui.toCommandResult
 import org.bukkit.Material
 import org.bukkit.entity.Player
 
 @PlayerOnlyCommand
 class KimchiWorldCommand(
-    private val worldConfig: WorldConfig,
-    private val teleportService: TeleportService,
-    private val moneyService: MoneyService,
-    private val crossWorldBaseCost: ULong,
+    private val resourceWorldService: ResourceWorldService,
 ) : KimchiCommand {
     override val name = "world"
     override val description = "ワールド間テレポートを行います"
     override val aliases = listOf("w")
 
-    private val config = ConfigManager.get()
-    private val worldEntries = buildWorldEntries()
-
     override fun execute(context: KimchiCommandContext): CommandResult {
         val player = context.playerOrThrow
+        val id = context.args.getOrNull(0) ?: return openWorldSelectionGui(player)
 
-        val worldArg = context.args.getOrNull(0)
-        if (worldArg == null) {
-            openWorldSelectionGui(player)
-            return CommandResult.Silent
-        }
+        val destination =
+            WorldDestination.entries.find { it.id == id.lowercase() }
+                ?: return CommandResult.Failure.Custom("ワールド '$id' は存在しません")
 
-        val worldEntry =
-            worldEntries.find { it.id == worldArg.lowercase() }
-                ?: return CommandResult.Failure.Custom("ワールド '$worldArg' は存在しません")
-
-        if (!worldEntry.enabled) {
-            return CommandResult.Failure.Custom("${worldEntry.displayName} は現在利用できません")
-        }
-
-        player.server.getWorld(worldEntry.worldName)
-            ?: return CommandResult.Failure.Custom("ワールド '${worldEntry.worldName}' が見つかりません")
-
-        val cost = calculateCost(worldEntry.crossWorldCost)
-        showTeleportConfirmation(player, worldEntry, cost)
-
+        travel(player, destination)
         return CommandResult.Silent
     }
 
-    private fun openWorldSelectionGui(player: Player) {
-        val balance = moneyService.getBalance(player.uniqueId)
-        val currentWorldName = player.world.name
+    private fun openWorldSelectionGui(player: Player): CommandResult =
+        player
+            .openGui {
+                title = "§eワールド選択"
+                rows = 3
 
-        player.openGui {
-            title = "§eワールド選択"
-            rows = 4
+                structure {
+                    +"# # # # # # # # #"
+                    +"# # A B # C D # #"
+                    +"# # # # # # # # #"
+                }
 
-            structure {
-                +"# # # # I # # # #"
-                +"# A B C D E F # #"
-                +"# # # # # # # # #"
-                +"# # # # # # # # #"
-            }
+                decoration('#', Material.BLACK_STAINED_GLASS_PANE)
 
-            decoration('#', Material.BLACK_STAINED_GLASS_PANE)
-
-            item('I') {
-                customItem =
-                    Material.COMPASS.asGuiItem {
-                        displayName = "§eワールド情報"
-                        lore(
-                            "",
-                            "§7現在地: §f$currentWorldName",
-                            "§7所持金: §6${balance.toDollarString()}",
-                            "",
-                            "§7ワールドをクリックして",
-                            "§7テレポートできます",
-                        )
-                    }
-            }
-
-            val slots = listOf('A', 'B', 'C', 'D', 'E', 'F')
-            val availableWorlds = worldEntries.filter { it.enabled }
-
-            availableWorlds.forEachIndexed { index, entry ->
-                if (index < slots.size) {
-                    val cost = calculateCost(entry.crossWorldCost)
-                    val canAfford = balance >= cost
-                    val isCurrentWorld = entry.worldName == currentWorldName
-                    val confinedWorld = config.world
-
-                    item(slots[index]) {
+                WorldDestination.entries.zip(listOf('A', 'B', 'C', 'D')).forEach { (destination, slot) ->
+                    val isCurrentWorld = resourceWorldService.worldOf(destination) == player.world
+                    item(slot) {
                         customItem =
-                            entry.icon.asGuiItem {
-                                displayName = "§e${entry.displayName}"
+                            destination.icon.asGuiItem {
+                                displayName = "§e${destination.displayName}"
                                 lore(
                                     "",
-                                    "§7ワールド: §f${entry.worldName}",
-                                    "§7料金: §6${cost.toDollarString()}",
+                                    destination.summary,
                                     "",
-                                    when (entry.worldName) {
-                                        confinedWorld.life.name ->
-                                            "§b家を建てたり，町を作ったりできる生活型コンテンツです。"
-                                        else ->
-                                            "§a資源を入手できるワールドです。一定期間でリセットされます。"
-                                    },
-                                    "",
-                                    when {
-                                        isCurrentWorld -> "§7現在このワールドにいます"
-                                        canAfford -> "§a左クリックでテレポート"
-                                        else -> "§c残高が不足しています"
-                                    },
+                                    if (isCurrentWorld) "§7現在このワールドにいます" else "§aクリックでテレポート",
                                 )
                             }
                         onClick { action ->
-                            if (isCurrentWorld) {
-                                action.player.sendMessage("既にこのワールドにいます".errorMessage())
-                                return@onClick GuiResult.Silent
-                            }
-
-                            showTeleportConfirmation(action.player, entry, cost)
+                            action.player.closeInventory()
+                            travel(action.player, destination)
                             GuiResult.Silent
                         }
                     }
                 }
-            }
-        }
-    }
+            }.toCommandResult()
 
-    private fun showTeleportConfirmation(
+    private fun travel(
         player: Player,
-        worldEntry: WorldEntry,
-        cost: ULong,
+        destination: WorldDestination,
     ) {
-        val balance = moneyService.getBalance(player.uniqueId)
-        val canAfford = balance >= cost
-        player.server.getWorld(worldEntry.worldName)
-
-        player.openGui {
-            title = "§eワールドテレポート確認"
-            rows = 3
-
-            structure {
-                +"# # # # # # # # #"
-                +"# # C # I # D # #"
-                +"# # # # # # # # #"
-            }
-
-            decoration('#', Material.BLACK_STAINED_GLASS_PANE)
-
-            item('I') {
-                customItem =
-                    worldEntry.icon.asGuiItem {
-                        displayName = "§e${worldEntry.displayName}"
-                        lore(
-                            "",
-                            "§7ワールド: §f${worldEntry.worldName}",
-                            "",
-                            "§7料金: §6${cost.toDollarString()}",
-                            "§7所持金: §6${balance.toDollarString()}",
-                            "",
-                            if (canAfford) "§a料金を支払えます" else "§c料金が不足しています",
-                        )
-                    }
-            }
-
-            item('C') {
-                customItem =
-                    Material.LIME_WOOL.asGuiItem {
-                        displayName = if (canAfford) "§aテレポート" else "§cテレポート (残高不足)"
-                        if (!canAfford) {
-                            lore("", "§c所持金が不足しています")
-                        }
-                    }
-                onClick { action ->
-                    if (!canAfford) {
-                        action.player.sendMessage("所持金が不足しています".errorMessage())
-                        action.player.closeInventory()
-                        return@onClick GuiResult.Silent
-                    }
-
-                    val targetWorld = action.player.server.getWorld(worldEntry.worldName)
-                    if (targetWorld == null) {
-                        action.player.sendMessage(
-                            "ワールド '${worldEntry.worldName}' が見つかりません".errorMessage(),
-                        )
-                        action.player.closeInventory()
-                        return@onClick GuiResult.Silent
-                    }
-
-                    val destination = targetWorld.spawnLocation
-
-                    teleportService.executeTeleport(action.player, destination, cost).thenAccept { result ->
-                        action.player.sendMessage(result.toMessage(worldEntry.displayName, cost))
-                    }
-
-                    action.player.closeInventory()
-                    GuiResult.Silent
-                }
-            }
-
-            item('D') {
-                customItem =
-                    Material.RED_WOOL.asGuiItem {
-                        displayName = "§cキャンセル"
-                    }
-                onClick { action ->
-                    openWorldSelectionGui(action.player)
-                    GuiResult.Silent
-                }
-            }
-        }
+        resourceWorldService.travel(player, destination).thenAccept { player.sendMessage(it.toMessage(destination)) }
     }
-
-    private fun calculateCost(worldCrossWorldCost: Int): ULong = crossWorldBaseCost + worldCrossWorldCost.toULong()
-
-    private fun buildWorldEntries(): List<WorldEntry> =
-        listOf(
-            WorldEntry(
-                id = "life",
-                displayName = "生活ワールド",
-                worldName = worldConfig.life.name,
-                crossWorldCost = worldConfig.life.crossWorldCost,
-                icon = Material.GRASS_BLOCK,
-                enabled = true,
-            ),
-            WorldEntry(
-                id = "resource",
-                displayName = "資源ワールド",
-                worldName = worldConfig.resource.name,
-                crossWorldCost = worldConfig.resource.crossWorldCost,
-                icon = Material.DIAMOND_PICKAXE,
-                enabled = true,
-            ),
-            WorldEntry(
-                id = "resource_nether",
-                displayName = "資源ネザー",
-                worldName = worldConfig.resourceNether.name,
-                crossWorldCost = worldConfig.resourceNether.crossWorldCost,
-                icon = Material.NETHERRACK,
-                enabled = true,
-            ),
-            WorldEntry(
-                id = "resource_end",
-                displayName = "資源エンド",
-                worldName = worldConfig.resourceEnd.name,
-                crossWorldCost = worldConfig.resourceEnd.crossWorldCost,
-                icon = Material.END_STONE,
-                enabled = true,
-            ),
-        )
 
     override fun suggest(context: SuggestionContext): List<String> =
-        when (context.args.size) {
-            1 ->
-                worldEntries
-                    .filter { it.enabled }
-                    .map { it.id }
-                    .filter { it.startsWith(context.currentArg.lowercase()) }
-            else -> emptyList()
-        }
+        if (context.args.size == 1) context.filterStartsWith(WorldDestination.entries.map { it.id }) else emptyList()
 
-    private data class WorldEntry(
-        val id: String,
-        val displayName: String,
-        val worldName: String,
-        val crossWorldCost: Int,
-        val icon: Material,
-        val enabled: Boolean,
-    )
+    private val WorldDestination.icon: Material
+        get() =
+            when (this) {
+                WorldDestination.LIFE -> Material.GRASS_BLOCK
+                WorldDestination.RESOURCE -> Material.DIAMOND_PICKAXE
+                WorldDestination.RESOURCE_NETHER -> Material.NETHERRACK
+                WorldDestination.RESOURCE_END -> Material.END_STONE
+            }
+
+    private val WorldDestination.summary: String
+        get() =
+            if (isResource) {
+                "§a資源を入手できるワールドです。一定期間でリセットされます。"
+            } else {
+                "§b家を建てたり，町を作ったりできる生活型コンテンツです。"
+            }
 }

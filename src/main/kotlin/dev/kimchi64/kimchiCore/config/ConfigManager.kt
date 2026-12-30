@@ -3,16 +3,19 @@ package dev.kimchi64.kimchiCore.config
 import dev.kimchi64.kimchiCore.config.model.Config
 import dev.kimchi64.kimchiCore.config.model.DatabaseConfig
 import dev.kimchi64.kimchiCore.config.model.DistanceTier
-import dev.kimchi64.kimchiCore.config.model.LifeWorld
 import dev.kimchi64.kimchiCore.config.model.PluginConfig
 import dev.kimchi64.kimchiCore.config.model.PoolConfig
-import dev.kimchi64.kimchiCore.config.model.ResourceEndWorld
-import dev.kimchi64.kimchiCore.config.model.ResourceNetherWorld
-import dev.kimchi64.kimchiCore.config.model.ResourceWorld
+import dev.kimchi64.kimchiCore.config.model.ResetAction
+import dev.kimchi64.kimchiCore.config.model.ResetConfig
+import dev.kimchi64.kimchiCore.config.model.RestartConfig
+import dev.kimchi64.kimchiCore.config.model.SpawnConfig
 import dev.kimchi64.kimchiCore.config.model.TeleportConfig
 import dev.kimchi64.kimchiCore.config.model.TeleportCostConfig
 import dev.kimchi64.kimchiCore.config.model.WorldConfig
 import org.bukkit.configuration.file.FileConfiguration
+import java.time.DayOfWeek
+import java.time.LocalTime
+import java.time.ZoneId
 
 object ConfigManager {
     private var pluginConfig: Config? = null
@@ -49,6 +52,9 @@ object ConfigManager {
                     ),
                 teleport = loadTeleportConfig(config),
                 world = loadWorldConfig(config),
+                spawn = loadSpawnConfig(config),
+                restart = loadRestartConfig(config),
+                reset = loadResetConfig(config),
             )
 
         pluginConfig = loaded
@@ -114,27 +120,47 @@ object ConfigManager {
             }.sortedBy { it.minDistance }
     }
 
-    private fun loadWorldConfig(config: FileConfiguration): WorldConfig =
-        WorldConfig(
-            life =
-                LifeWorld(
-                    name = config.getString("world.life.name", "world_life")!!,
-                    crossWorldCost = config.getInt("world.life.crossWorldCost", 20),
-                ),
-            resource =
-                ResourceWorld(
-                    name = config.getString("world.resource.name", "world_resource")!!,
-                    crossWorldCost = config.getInt("world.resource.crossWorldCost", 50),
-                ),
-            resourceNether =
-                ResourceNetherWorld(
-                    name = config.getString("world.resourceNether.name", "world_resource_nether")!!,
-                    crossWorldCost = config.getInt("world.resourceNether.crossWorldCost", 100),
-                ),
-            resourceEnd =
-                ResourceEndWorld(
-                    name = config.getString("world.resourceEnd.name", "world_resource_end")!!,
-                    crossWorldCost = config.getInt("world.resourceEnd.crossWorldCost", 200),
-                ),
+    private fun loadWorldConfig(config: FileConfiguration): WorldConfig {
+        val defaults = WorldConfig()
+        return WorldConfig(
+            life = config.getString("world.life") ?: defaults.life,
+            resource = config.getString("world.resource") ?: defaults.resource,
+            resourceNether = config.getString("world.resourceNether") ?: defaults.resourceNether,
+            resourceEnd = config.getString("world.resourceEnd") ?: defaults.resourceEnd,
+            keepInventory = config.getBoolean("world.keepInventory", defaults.keepInventory),
+            resourceBorderRadius = config.getInt("world.resourceBorderRadius", defaults.resourceBorderRadius),
+            resourcePvp = config.getBoolean("world.resourcePvp", defaults.resourcePvp),
         )
+    }
+
+    private fun loadSpawnConfig(config: FileConfiguration): SpawnConfig {
+        val defaults = SpawnConfig()
+        return SpawnConfig(
+            x = config.getDouble("spawn.x", defaults.x),
+            y = config.getDouble("spawn.y", defaults.y),
+            z = config.getDouble("spawn.z", defaults.z),
+        )
+    }
+
+    private fun loadRestartConfig(config: FileConfiguration): RestartConfig {
+        val defaults = RestartConfig()
+        return RestartConfig(
+            enabled = config.getBoolean("restart.enabled", defaults.enabled),
+            time = config.getString("restart.time")?.let(LocalTime::parse) ?: defaults.time,
+            timezone = config.getString("restart.timezone")?.let(ZoneId::of) ?: defaults.timezone,
+            warnMinutes = config.getIntegerList("restart.warnMinutes"),
+            warnSeconds = config.getIntegerList("restart.warnSeconds"),
+            countdownSeconds = config.getInt("restart.countdownSeconds", defaults.countdownSeconds),
+        )
+    }
+
+    private fun loadResetConfig(config: FileConfiguration): ResetConfig {
+        val defaults = ResetConfig()
+        return ResetConfig(
+            enabled = config.getBoolean("resourceReset.enabled", defaults.enabled),
+            day = config.getString("resourceReset.day")?.let { DayOfWeek.valueOf(it.uppercase()) } ?: defaults.day,
+            time = config.getString("resourceReset.time")?.let(LocalTime::parse) ?: defaults.time,
+            action = config.getString("resourceReset.action")?.let { ResetAction.valueOf(it.uppercase()) } ?: defaults.action,
+        )
+    }
 }

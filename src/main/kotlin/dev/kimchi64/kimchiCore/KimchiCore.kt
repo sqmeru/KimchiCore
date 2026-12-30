@@ -7,7 +7,9 @@ import dev.kimchi64.kimchiCore.command.impl.KimchiPayCommand
 import dev.kimchi64.kimchiCore.command.impl.KimchiPlayTimeCommand
 import dev.kimchi64.kimchiCore.command.impl.KimchiPlayerInfoCommand
 import dev.kimchi64.kimchiCore.command.impl.KimchiPlayerListCommand
+import dev.kimchi64.kimchiCore.command.impl.KimchiShigenCommand
 import dev.kimchi64.kimchiCore.command.impl.KimchiShopCommand
+import dev.kimchi64.kimchiCore.command.impl.KimchiSpawnCommand
 import dev.kimchi64.kimchiCore.command.impl.KimchiTrashCommand
 import dev.kimchi64.kimchiCore.command.impl.KimchiWorldCommand
 import dev.kimchi64.kimchiCore.command.impl.money.KimchiMoneyCommand
@@ -27,6 +29,10 @@ import dev.kimchi64.kimchiCore.domain.player.PlayerService
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportCostCalculator
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportRequestManager
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportService
+import dev.kimchi64.kimchiCore.domain.world.ResetStateStore
+import dev.kimchi64.kimchiCore.domain.world.ResourceWorldService
+import dev.kimchi64.kimchiCore.domain.world.ServerRestartTask
+import dev.kimchi64.kimchiCore.domain.world.applyWorldRules
 import dev.kimchi64.kimchiCore.gui.cache.PlayerHeadCacheCleanupTask
 import dev.kimchi64.kimchiCore.gui.cache.PlayerHeadCacheManager
 import dev.kimchi64.kimchiCore.gui.impl.shop.ShopMainGui
@@ -39,6 +45,7 @@ import dev.kimchi64.kimchiCore.listener.player.PlayerWorldTeleportListener
 import org.bukkit.Bukkit
 import org.bukkit.plugin.java.JavaPlugin
 import xyz.xenondevs.invui.InvUI
+import java.time.Clock
 
 class KimchiCore : JavaPlugin() {
     private lateinit var databaseManager: DatabaseManager
@@ -52,6 +59,8 @@ class KimchiCore : JavaPlugin() {
     private lateinit var teleportRequestManager: TeleportRequestManager
     private lateinit var teleportCostCalculator: TeleportCostCalculator
     private lateinit var teleportService: TeleportService
+    private lateinit var resourceWorldService: ResourceWorldService
+    private lateinit var serverRestartTask: ServerRestartTask
 
     override fun onEnable() {
         InvUI.getInstance().setPlugin(this)
@@ -81,6 +90,20 @@ class KimchiCore : JavaPlugin() {
         teleportRequestManager = TeleportRequestManager(this, config.teleport.requestTimeoutSeconds)
         teleportRequestManager.start()
 
+        resourceWorldService = ResourceWorldService(this, config.world, config.spawn, teleportService, logger)
+        applyWorldRules(this, config.world, resourceWorldService)
+        serverRestartTask =
+            ServerRestartTask(
+                plugin = this,
+                restart = config.restart,
+                reset = config.reset,
+                resourceWorldService = resourceWorldService,
+                stateStore = ResetStateStore(dataPath, logger),
+                clock = Clock.system(config.restart.timezone),
+                logger = logger,
+            )
+        serverRestartTask.start()
+
         ActionBarManager.initialize(this)
 
         CommandRegistry(this)
@@ -105,20 +128,16 @@ class KimchiCore : JavaPlugin() {
                     moneyService,
                     config.teleport,
                 ),
-            ).register(
-                KimchiWorldCommand(
-                    config.world,
-                    teleportService,
-                    moneyService,
-                    config.teleport.costs.crossWorldBaseCost,
-                ),
-            ).registerAll(lifecycleManager)
+            ).register(KimchiWorldCommand(resourceWorldService))
+            .register(KimchiShigenCommand(resourceWorldService))
+            .register(KimchiSpawnCommand(resourceWorldService))
+            .registerAll(lifecycleManager)
 
         server.pluginManager.registerEvents(PlayerRewardListener(playerService, moneyService), this)
         server.pluginManager.registerEvents(PlayerLoginListener(playerService, logger), this)
         server.pluginManager.registerEvents(PlayerPresenceListener(moneyService), this)
         server.pluginManager.registerEvents(
-            PlayerWorldTeleportListener(),
+            PlayerWorldTeleportListener(resourceWorldService),
             this,
         )
         server.pluginManager.registerEvents(TrashInventoryListener(this, moneyService), this)
@@ -131,6 +150,10 @@ class KimchiCore : JavaPlugin() {
     }
 
     override fun onDisable() {
+        if (::serverRestartTask.isInitialized) {
+            serverRestartTask.stop()
+        }
+
         if (::teleportRequestManager.isInitialized) {
             teleportRequestManager.stop()
         }
