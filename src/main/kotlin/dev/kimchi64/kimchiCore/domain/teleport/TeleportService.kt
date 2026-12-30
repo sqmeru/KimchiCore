@@ -80,6 +80,8 @@ class TeleportService(
 
         return player.teleportAsync(destination).handle { success, error ->
             if (success == true) {
+                // Unlike portals, teleportAsync keeps the fall distance, which kills a falling player on arrival.
+                if (player.server.isOwnedByCurrentRegion(player)) player.fallDistance = 0f
                 TeleportResult.Success(moneyService.getBalance(player.uniqueId))
             } else {
                 error?.let { logger.warning("Failed to teleport ${player.name}: ${it.message}") }

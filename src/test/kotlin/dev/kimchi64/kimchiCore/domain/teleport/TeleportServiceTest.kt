@@ -2,9 +2,12 @@ package dev.kimchi64.kimchiCore.domain.teleport
 
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
 import io.mockk.verify
 import org.bukkit.Location
+import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -19,6 +22,8 @@ class TeleportServiceTest {
         mockk<Player> {
             every { uniqueId } returns UUID.randomUUID()
             every { name } returns "tester"
+            every { server.isOwnedByCurrentRegion(any<Entity>()) } returns true
+            every { fallDistance = any() } just runs
         }
     private val service = TeleportService(moneyService, Logger.getAnonymousLogger().apply { useParentHandlers = false })
 
@@ -72,5 +77,15 @@ class TeleportServiceTest {
 
         assertEquals(TeleportResult.Success(0uL), service.executeTeleport(player, destination).join())
         verify(exactly = 0) { moneyService.subtractBalance(any(), any()) }
+    }
+
+    @Test
+    fun `a teleported player does not take damage for the fall before the teleport`() {
+        every { moneyService.getBalance(any()) } returns 0uL
+        every { player.teleportAsync(destination) } returns CompletableFuture.completedFuture(true)
+
+        service.executeTeleport(player, destination).join()
+
+        verify(exactly = 1) { player.fallDistance = 0f }
     }
 }
