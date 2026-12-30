@@ -127,6 +127,16 @@ class ResourceWorldService(
             .forEach { teleportToSpawn(it) }
     }
 
+    /**
+     * [registered] に移動させるときの，安全な到着地点を求める
+     *
+     * @return 資源ワールド以外か，そのままで安全な場合は [registered]
+     */
+    fun safeArrival(registered: Location): CompletableFuture<Location> {
+        if (registered.world !in loadedResourceWorlds()) return CompletableFuture.completedFuture(registered)
+        return prepare(registered) { if (it.isSafeArrival()) it else findSafeLocation(it) }
+    }
+
     private fun entryPoint(
         player: Player,
         world: World,

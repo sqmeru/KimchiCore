@@ -30,6 +30,7 @@ import dev.kimchi64.kimchiCore.domain.player.PlayerService
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportCostCalculator
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportRequestManager
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportService
+import dev.kimchi64.kimchiCore.domain.teleport.WarpTeleporter
 import dev.kimchi64.kimchiCore.domain.world.ResetStateStore
 import dev.kimchi64.kimchiCore.domain.world.ResourceSeedStore
 import dev.kimchi64.kimchiCore.domain.world.ResourceWorldService
@@ -131,7 +132,7 @@ class KimchiCore : JavaPlugin() {
             .register(
                 KimchiWarpCommand(
                     warpPointRepository,
-                    teleportService,
+                    WarpTeleporter(resourceWorldService, teleportService),
                     teleportCostCalculator,
                     moneyService,
                     config.teleport,

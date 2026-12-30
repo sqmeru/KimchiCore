@@ -10,12 +10,12 @@ import dev.kimchi64.kimchiCore.config.model.TeleportConfig
 import dev.kimchi64.kimchiCore.database.repository.WarpPointRepository
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportCostCalculator
-import dev.kimchi64.kimchiCore.domain.teleport.TeleportService
+import dev.kimchi64.kimchiCore.domain.teleport.WarpTeleporter
 
 @PlayerOnlyCommand
 class KimchiWarpCommand(
     warpPointRepository: WarpPointRepository,
-    teleportService: TeleportService,
+    warpTeleporter: WarpTeleporter,
     costCalculator: TeleportCostCalculator,
     moneyService: MoneyService,
     config: TeleportConfig,
@@ -26,9 +26,9 @@ class KimchiWarpCommand(
     override val subcommands: List<KimchiCommand> =
         listOf(
             KimchiWarpCreateCommand(warpPointRepository, config),
-            KimchiWarpGoCommand(warpPointRepository, teleportService, costCalculator, moneyService),
+            KimchiWarpGoCommand(warpPointRepository, warpTeleporter, costCalculator, moneyService),
             KimchiWarpDeleteCommand(warpPointRepository),
-            KimchiWarpListCommand(warpPointRepository, teleportService, costCalculator, moneyService, config),
+            KimchiWarpListCommand(warpPointRepository, warpTeleporter, costCalculator, moneyService, config),
             KimchiWarpAddCommand(warpPointRepository),
         )
 

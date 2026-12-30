@@ -7,9 +7,8 @@ import dev.kimchi64.kimchiCore.database.repository.WarpPointRepository
 import dev.kimchi64.kimchiCore.domain.money.MoneyService
 import dev.kimchi64.kimchiCore.domain.money.toDollarString
 import dev.kimchi64.kimchiCore.domain.teleport.TeleportCostCalculator
-import dev.kimchi64.kimchiCore.domain.teleport.TeleportService
 import dev.kimchi64.kimchiCore.domain.teleport.WarpPointData
-import dev.kimchi64.kimchiCore.domain.teleport.toMessage
+import dev.kimchi64.kimchiCore.domain.teleport.WarpTeleporter
 import dev.kimchi64.kimchiCore.gui.asGuiItem
 import dev.kimchi64.kimchiCore.gui.openGui
 import dev.kimchi64.kimchiCore.gui.result.GuiResult
@@ -23,7 +22,7 @@ import org.bukkit.entity.Player
  */
 class WarpPointListGui(
     private val warpPointRepository: WarpPointRepository,
-    private val teleportService: TeleportService,
+    private val warpTeleporter: WarpTeleporter,
     private val costCalculator: TeleportCostCalculator,
     private val moneyService: MoneyService,
     private val config: TeleportConfig,
@@ -187,9 +186,7 @@ class WarpPointListGui(
                         return@onClick GuiResult.Silent
                     }
 
-                    teleportService.executeTeleport(action.player, location, cost).thenAccept { result ->
-                        action.player.sendMessage(result.toMessage(warpPoint.name, cost))
-                    }
+                    warpTeleporter.teleport(action.player, warpPoint.name, location, cost)
 
                     action.player.closeInventory()
                     GuiResult.Silent

@@ -5,9 +5,12 @@ import org.bukkit.Material
 import org.bukkit.World
 import org.bukkit.block.Block
 import kotlin.math.abs
+import kotlin.math.floor
 
 private const val PLATFORM_RADIUS = 1
 private const val HEADROOM = 3
+private const val PLAYER_HEIGHT = 1.8
+private const val FLOOR_TOLERANCE = 0.01
 
 /** Nether bedrock roof; standing on top of it must not count as safe. */
 private const val NETHER_CEILING = 120
@@ -61,13 +64,32 @@ fun buildPlatform(
     return world.getBlockAt(center.blockX, y, center.blockZ)
 }
 
-private fun platformCenter(preferred: Location): Location =
-    if (preferred.world.hasCeiling()) {
-        preferred
-    } else {
-        // Above the sea; the preferred height may be in a cave below it.
-        preferred.clone().apply { y = world.getHighestBlockYAt(preferred) + 1.0 }
-    }
+/**
+ * この位置に立っても，埋まる・落ちる・ダメージを受けることがないか
+ *
+ * 位置のリージョンのスレッドから呼び出す必要がある．
+ */
+fun Location.isSafeArrival(): Boolean {
+    val feet = world.getBlockAt(blockX, blockY, blockZ)
+    val height = y - blockY
+    // Slabs, carpets and the like share the block with the player's feet, so isPassable alone would reject them.
+    val floorTop = feet.collisionShape.boundingBoxes.maxOfOrNull { it.maxY } ?: 0.0
+    val headBlocks = floor(height + PLAYER_HEIGHT).toInt()
+
+    return !feet.isHarmful() &&
+        floorTop <= height + FLOOR_TOLERANCE &&
+        (floorTop > 0.0 || feet.getRelative(0, -1, 0).isGround()) &&
+        (1..headBlocks).all { feet.getRelative(0, it, 0).isClear() }
+}
+
+private fun platformCenter(preferred: Location): Location {
+    val world = preferred.world
+    val surface = world.getHighestBlockYAt(preferred)
+    // The end has columns without any block, where the surface would be the bottom of the world.
+    if (world.hasCeiling() || surface < world.minHeight) return preferred
+    // Above the sea; the preferred height may be in a cave below it.
+    return preferred.clone().apply { y = surface + 1.0 }
+}
 
 private fun candidateHeights(
     world: World,
@@ -82,13 +104,10 @@ private fun candidateHeights(
         listOf(world.getHighestBlockYAt(x, z) + 1)
     }
 
-private fun Block.isSafeToStandIn(): Boolean {
-    val ground = getRelative(0, -1, 0)
-    return isClear() &&
-        getRelative(0, 1, 0).isClear() &&
-        ground.isSolid &&
-        ground.type != Material.MAGMA_BLOCK &&
-        ground.type != Material.CACTUS
-}
+private fun Block.isSafeToStandIn(): Boolean = isClear() && getRelative(0, 1, 0).isClear() && getRelative(0, -1, 0).isGround()
 
-private fun Block.isClear(): Boolean = isPassable && !isLiquid && type != Material.FIRE && type != Material.SOUL_FIRE
+private fun Block.isGround(): Boolean = isSolid && type != Material.MAGMA_BLOCK && type != Material.CACTUS
+
+private fun Block.isClear(): Boolean = isPassable && !isHarmful()
+
+private fun Block.isHarmful(): Boolean = isLiquid || type == Material.FIRE || type == Material.SOUL_FIRE
