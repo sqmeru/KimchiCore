@@ -16,6 +16,7 @@
     * [権限の確認](#権限の確認)
   * [メッセージコンポーネント](#メッセージコンポーネント)
   * [アクションバー](#アクションバー)
+  * [Folia での実装](#folia-での実装)
   * [コマンドシステム](#コマンドシステム)
       * [プレイヤー専用のコマンドを実装する](#プレイヤー専用のコマンドを実装する)
       * [権限付きコマンドを実装する](#権限付きコマンドを実装する)
@@ -47,14 +48,13 @@
 
 KimchiCore の開発に必要な環境は以下の通りです:
 
-- Java 21
-  - Minecraft でサポートされている Java バージョンです．
-  - Java は基本的に後方互換性があるため， Java 25 などでも動作しますが，KimchiCore では非推奨とさせていただきます．
+- Java 25
+  - Folia 26.3 が要求する Java バージョンです．
   - KimchiCore では [Zulu OpenJDK](https://www.azul.com/downloads/?package=jdk) を使用しています．
 - Gradle 9 以上
   - KimchiCore は Gradle Wrapper を提供しています．
   - Linux/macOS では `./gradlew` を使うことができます．
-- MariaDB 12.1.2
+- MariaDB 12.2.2
 
 ### 推奨
 
@@ -165,15 +165,15 @@ import org.bukkit.entity.*
 
 1. [paper-plugin.yml](../src/main/resources/paper-plugin.yml) に権限ノードを追加する
 
-    - プレイヤーの権限は `kimchicore.player.basic.*` または `kimchicore.player.admin.*` に従います．x
+    - プレイヤーの権限は `kimchicore.player.basic.*` または `kimchicore.player.admin.*` に従います．
 
     ```yaml
     kimchicore.player.admin.*:
         default: op
         children:
-            ## Debug mode
-            - kimchicore.player.admin.debugmode
-            - kimchicore.player.admin.debugmode.switchinggam
+            ## Money
+            - kimchicore.player.admin.command.money
+            - kimchicore.player.admin.command.money.set
     ```
 
 2. [Permission.kt](../src/main/kotlin/dev/kimchi64/kimchiCore/permission/Permission.kt) に新しい object を定義する．
@@ -182,8 +182,8 @@ import org.bukkit.entity.*
     sealed class Admin(
        node: String,
     ) : Permission(node) {
-       object DebugMode : Admin("kimchicore.player.admin.debugmode")
-       object DebugModeSwitchingGameMode : Admin("kimchicore.player.admin.debugmode.switchinggame")
+       object MoneyCommand : Admin("kimchicore.player.admin.command.money")
+       object MoneySetCommand : Admin("kimchicore.player.admin.command.money.set")
     }
     ```
    
@@ -194,7 +194,7 @@ import org.bukkit.entity.*
 
 ## メッセージコンポーネント
 
-- KimchiCore のメッセージには一貫性を持たせるため，Kotlin の [拡張関数](https://kotlinlang.org/docs/extensions.html) と言う機能を使用し，[既存の `String`, `List<String>` クラスに KimchiCore 独自のヘルパー関数を追加しています](../src/main/kotlin/dev/kimchi64/kimchiCore/component/MessageComponent.kt)．
+- KimchiCore のメッセージには一貫性を持たせるため，Kotlin の [拡張関数](https://kotlinlang.org/docs/extensions.html) と言う機能を使用し，[既存の `String`, `List<String>` クラスに KimchiCore 独自のヘルパー関数を追加しています](../src/main/kotlin/dev/kimchi64/kimchiCore/component/message/MessageComponent.kt)．
 - プレイヤー向けに送信するメッセージには適したヘルパー関数を使用してコンポーネントを付与した上で `sendMessage()` や `showTemporaryNotification()` を使用してください．
 
 ```kotlin
@@ -203,7 +203,7 @@ fun String.errorMessage(): Component = Component.text(this).color(ERROR_COLOR)
 ```
 
 ```kotlin
-player.sendActionBar("ゲームモードを変更しました: ${player.gameMode}".systemMessage())
+player.sendMessage("ワープポイント '$name' を登録しました".systemMessage())
 ```
 
 ## アクションバー
@@ -214,8 +214,19 @@ player.sendActionBar("ゲームモードを変更しました: ${player.gameMode
 - そのため，アクションバーに通知を送信する場合は [`ActionBarManager` の `showTemporaryNotification()`](../src/main/kotlin/dev/kimchi64/kimchiCore/component/actionbar/ActionBarManager.kt) を使用します．
 
 ```kotlin
-ActionBarManager.showTemporaryNotification(this, "+$addedExperience EXP".infoMessage())
+ActionBarManager.showTemporaryNotification(player, "+${amount.toDollarString()}".infoMessage())
 ```
+
+## Folia での実装
+
+Folia はワールドを地域 (リージョン) に分け，それぞれを別のスレッドで処理します．メインスレッドは存在しないため，次の点に注意してください．
+
+- `BukkitScheduler` (`Bukkit.getScheduler()`) は使用できません．対象に応じて `EntityScheduler`, `RegionScheduler`, `GlobalRegionScheduler`, `AsyncScheduler` を使い分けます．
+- プレイヤーやブロックは，それを受け持つリージョンのスレッドからのみ操作します．別のプレイヤーを操作する場合は，そのプレイヤーの `scheduler` を使います．
+- テレポートは `TeleportService` を使用します．`Entity#teleport` は例外になります．
+- 稼働中のワールドの作成・削除はできません．
+- `PlayerChangedWorldEvent` は発火しません．
+- 全員への告知は `server.sendMessage()` で送ります．`Bukkit.broadcast()` は権限を持つプレイヤーにしか届きません．
 
 ## コマンドシステム
 
@@ -269,21 +280,14 @@ class KimchiPlayTimeCommand : KimchiCommand {
 
 ```kotlin
 @PlayerOnlyCommand
-class KimchiPatchNoteCommand : KimchiCommand {
-    private val patchNoteURL = ConfigManager.get().plugin.patchNoteURL
-
-    override val name = "patchnote"
-    override val description = "公式サイトのパッチノートページを開く"
-    override val aliases = listOf("update")
+class KimchiHealthCommand : KimchiCommand {
+    override val name = "health"
+    override val description = "現在の体力を表示します"
 
     override fun execute(context: KimchiCommandContext): CommandResult {
-        val result =
-            listOf(
-                patchNoteURL,
-                "(URLをクリックするとブラウザが開きます)",
-            ).joinToString("\n")
+        val player = context.playerOrThrow
 
-        return CommandResult.Success("パッチノートページ: $result")
+        return CommandResult.Success("現在の体力: ${player.health}")
     }
 }
 ```
@@ -293,7 +297,7 @@ class KimchiPatchNoteCommand : KimchiCommand {
 - `@CommandPermission` アノテーションで必要な権限を指定します．
 
 ```kotlin
-@CommandPermission(Permission.Admin.ExperienceCommand::class)
+@CommandPermission(Permission.Admin.MoneyCommand::class)
 class AdminCommand : KimchiCommand {
     override val name = "admin"
     override val description = "管理者専用コマンド"
@@ -478,16 +482,16 @@ player.showConfirmation {
 - ページネーション付き GUI を生成するには `Player.showPaginatedGui()` を使用します．
 
 ```kotlin
-player.showPaginatedGui<CustomItem> {
-    title = "アイテム一覧"
+player.showPaginatedGui<Material> {
+    title = "ブロック一覧"
 
-    items(ItemRegistry.getAllItems())
+    items(listOf(Material.STONE, Material.DIRT))
 
-    render { item ->
-        item.createItemStack()
+    render { material ->
+        ItemStack(material)
     }
 
-    onItemClick { item, action ->
+    onItemClick { material, action ->
         GuiResult.Success(Unit)
     }
 }
@@ -547,28 +551,28 @@ when (val result = playerRepository.existsByUUID(uuid)) {
 
 - KimchiCore の開発環境には Docker を使用したデバッグサーバが付属しています．
 - デバッグサーバには以下の環境が付属しています．
-  - Paper
+  - Folia (資源ワールドのデータパックと，リセット用のスクリプトを含む)
   - MariaDB
-- Make コマンドを使用して，デバッグサーバを起動・停止できます．
+- `./x` スクリプトを使用して，デバッグサーバを起動・停止できます．
 
 ```bash
 # デバッグサーバの起動
-make start
+./x start
 
 # デバッグサーバの停止
-make stop
+./x stop
 
 # デバッグサーバの再起動
-make restart
+./x restart
 
 # デバッグサーバのリセット
-make clean
+./x clean
 
 # Rcon クライアントの起動
-make rcon
+./x rcon
 
 # ログの表示
-make logs
+./x logs
 ```
 
 ### 外部プラグインの導入
@@ -576,8 +580,8 @@ make logs
 **前提として:** KimchiCore は外部プラグインを積極的に採用していません．この機能は最低限導入する外部プラグインおよび開発支援のためにあります．
 
 - 外部プラグインをデバックサーバに導入するには `docker/plugins.txt` にプラグインのダウンロード URL を追加します．
-- 追加後， `make start` を実行するか `docker/download-plugins.sh` スクリプトを実行するとプラグインをダウンロードできます．
-  - KimchiCore の再ビルドは `make start` 時に自動で行われるので不要です．
+- 追加後， `./x start` を実行するか `docker/download-plugins.sh` スクリプトを実行するとプラグインをダウンロードできます．
+  - KimchiCore の再ビルドは `./x start` 時に自動で行われるので不要です．
 - サポートされる URL フォーマットは次の通りです:
   - Jar ファイルへの直接ダウンロード URL
   - GitHub のリリース URL (例: `https://github.com/owner/repo/releases/download/version/plugin.jar`)

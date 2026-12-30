@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-KimchiCore is a Minecraft Paper server plugin (core plugin for "KimchiCore" server) written in Kotlin. It targets Paper API 1.21 and requires Java 21.
+KimchiCore is a Minecraft server plugin (core plugin for the kimchi server) written in Kotlin. It runs on Folia 26.3 and requires Java 25.
 
 ## Build Commands
 
@@ -28,7 +28,7 @@ KimchiCore is a Minecraft Paper server plugin (core plugin for "KimchiCore" serv
 
 ## Development Server
 
-The `./x` script manages the Docker-based debug environment (Paper + MariaDB):
+The `./x` script manages the Docker-based debug environment (Folia + MariaDB):
 
 ```bash
 ./x start     # Build plugin and start debug server
@@ -52,10 +52,8 @@ The `./x` script manages the Docker-based debug environment (Paper + MariaDB):
 - `database/` - MariaDB integration via Exposed ORM
     - `repository/` - Data access layer with `RepositoryResult` sealed class
     - `table/` - Exposed table definitions
-    - `model/` - Data classes
-    - `impl/` - Service implementations (e.g.， experience system)
+- `domain/` - Business logic (`money/`， `player/`， `shop/`， `teleport/`， `world/`)
 - `gui/` - GUI system using invUI DSL
-- `item/` - Custom item system with item registry
 - `listener/` - Bukkit event listeners
 - `permission/` - Permission system using sealed classes
 
@@ -63,7 +61,7 @@ The `./x` script manages the Docker-based debug environment (Paper + MariaDB):
 
 Commands implement `KimchiCommand` interface， return `CommandResult` variants， and are registered in `KimchiCore.kt` via `CommandRegistry`. Use `@PlayerOnlyCommand` for player-only commands (enables `context.playerOrThrow`). Use `@CommandPermission` for permission-gated commands.
 
-Subcommand implementations should be placed in subdirectories within `impl/` (e.g.， `impl/experience/` for experience-related commands).
+Subcommand implementations should be placed in subdirectories within `impl/` (e.g.， `impl/money/` for money-related commands).
 
 ```kotlin
 @PlayerOnlyCommand
@@ -84,7 +82,7 @@ class KimchiExampleCommand : KimchiCommand {
 
 KimchiCore uses MariaDB for data persistence. The `kimchicore_db` database contains the following tables，all using player UUID as primary key:
 
-- **Players** - Base player data including level， experience， and balance
+- **Players** - Base player data including balance
 - **PlayerStats** - Player statistics such as kills， mob kills， and deaths
 
 #### Data Access Pattern
@@ -96,7 +94,7 @@ Database operations follow a layered architecture:
     - Returns `RepositoryResult` sealed class for type-safe error handling
     - Methods should use single UPDATE operations with result checking rather than separate existence checks
 
-2. **Service Layer** - Located in `dev.kimchi64.kimchiCore.database.impl`
+2. **Service Layer** - Located in `dev.kimchi64.kimchiCore.domain`
     - Business logic and higher-level operations
     - Coordinates multiple repository calls
     - Handles caching and state management
@@ -105,12 +103,12 @@ Database operations follow a layered architecture:
 ```kotlin
 // Repository - Low-level database access
 class PlayerRepository {
-    fun getExperience(uuid: UUID): RepositoryResult<ULong> {
+    fun getBalance(uuid: UUID): RepositoryResult<ULong> {
         return try {
             transaction {
                 Players.selectAll()
                     .where { Players.uuid eq uuid }
-                    .map { it[Players.experience] }
+                    .map { it[Players.balance] }
                     .singleOrNull()
                     ?.let { RepositoryResult.Success(it) }
                     ?: RepositoryResult.NotFound("Player not found")
@@ -122,18 +120,18 @@ class PlayerRepository {
 }
 
 // Service - High-level business logic
-class ExperienceService(
+class MoneyService(
     private val playerRepository: PlayerRepository
 ) {
-    fun grantExperience(player: Player، amount: ULong): ULong? {
+    fun addBalance(player: Player، amount: ULong): ULong? {
         val uuid = player.uniqueId
-        when (val result = playerRepository.addExperience(uuid، amount)) {
+        when (val result = playerRepository.addBalance(uuid، amount)) {
             is RepositoryResult.Success -> {
                 // Perform additional operations
-                return getExperience(uuid)
+                return getBalance(uuid)
             }
             is RepositoryResult.Error -> {
-                logger.severe("Failed to grant experience: ${result.exception.message}")
+                logger.severe("Failed to add balance: ${result.exception.message}")
                 return null
             }
             else -> return null
@@ -151,7 +149,7 @@ when (val result = playerRepository.findByUUID(uuid)) {
     is RepositoryResult.Success -> {
         // Access data via result.data
         val playerData = result.data
-        logger.info("Player level: ${playerData.level}")
+        logger.info("Player balance: ${playerData.balance}")
     }
     is RepositoryResult.NotFound -> {
         logger.warning("Player not found: ${result.message}")
@@ -182,7 +180,7 @@ Use extension functions from `MessageComponent.kt` for consistent styling: `"tex
 Use `ActionBarManager.showTemporaryNotification()` for displaying status information in the action bar. Do not use `Player.sendActionBar()` directly as it conflicts with status bar display.
 
 ```kotlin
-ActionBarManager.showTemporaryNotification(player، "+50 EXP".infoMessage())
+ActionBarManager.showTemporaryNotification(player، "+$50".infoMessage())
 ```
 
 ### GUI System
@@ -231,39 +229,32 @@ player.showConfirmation {
 
 **Paginated GUI:**
 ```kotlin
-player.showPaginatedGui<CustomItem> {
+player.showPaginatedGui<Material> {
     title = "Item List"
-    items(ItemRegistry.getAllItems())
+    items(listOf(Material.STONE، Material.DIRT))
 
-    render { item ->
-        item.createItemStack()
+    render { material ->
+        ItemStack(material)
     }
 
-    onItemClick { item، _ ->
+    onItemClick { material، _ ->
         GuiResult.Success(Unit)
     }
 }
 ```
 
-### Custom Items
+### Folia
 
-Custom items implement the `CustomItem` interface and can optionally implement sub-interfaces from `CustomItemType` (Usable، Consumable، Equippable، Weapon، Armor).
+There is no main thread: every region ticks on its own thread.
 
-All items must be registered in `ItemRegistry` during plugin initialization. Items use PersistentDataContainer (PDC) for identification.
-
-```kotlin
-object ExampleWeapon : CustomItem، CustomItemType.Weapon {
-    override val id = "example_sword"
-    override val displayName = "Example Sword"
-    override val material = Material.DIAMOND_SWORD
-    override val rarity = ItemRarity.RARE
-    override val equipmentSlot = EquipmentSlot.HAND
-    override val stats = CustomItemStatus(
-        attackDamage = 8.0،
-        attackSpeed = 1.0
-    )
-}
-```
+- Never use `BukkitScheduler`; pick the entity， region， global region or async scheduler
+- Touch players and blocks only from the thread that owns them; use `player.scheduler` for another player
+- Teleport through `TeleportService`; `Entity#teleport` throws
+- Worlds cannot be created or unloaded at runtime， so the resource worlds come from `server-setup/shigen-datapack` and are deleted by `server-setup/shigen-reset.sh` before startup
+- `PlayerChangedWorldEvent` is never fired
+- Datapack dimensions report `World.Environment.CUSTOM`， even the nether and end ones
+- Use `server.sendMessage()` for announcements; `Bukkit.broadcast()` only reaches players with a permission
+- InvUI must match the server's Minecraft version (2.5.x for 26.3)
 
 ### Permission System
 
@@ -277,8 +268,8 @@ Always use `Permission.Admin.SomePermission::class` with `@CommandPermission` an
 Use permission checker DSL for runtime checks:
 ```kotlin
 player.requirePermissionAll {
-    +Permission.Admin.DebugMode
-    +Permission.Admin.DebugModeSwitchingGameMode
+    +Permission.Admin.MoneyCommand
+    +Permission.Admin.MoneySetCommand
 }
 ```
 

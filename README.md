@@ -17,21 +17,16 @@ cd KimchiCore
 ./gradlew shadowJar
 ```
 
-_[Supports Minecraft 1.21.10](https://ja.minecraft.wiki/w/Java_Edition_1.21.10) | [Requires Java 21+ and Gradle 9+](.github/CONTRIBUTING.md#開発環境)_
-
-## 依存関係プラグイン
-
-KimchiCore を動作させるには次のプラグインが必要です．
-
-- [Multiverse-Core](https://modrinth.com/plugin/multiverse-core)
+_[Supports Folia 26.3](https://papermc.io/software/folia) | [Requires Java 25+ and Gradle 9+](.github/CONTRIBUTING.md#開発環境)_
 
 ## セットアップ
 
-- KimchiCore は Minecraft 1.21.10 をサポートしている **Paper プラグイン** です．
-  - Paper API を全面的にサポートしているため， [Spigot](https://www.spigotmc.org/) では使用できません．
-  - また，マルチコアでの動作は未検証のため，[Folia](https://github.com/PaperMC/Folia) では動作しません．
+- KimchiCore は Minecraft 26.3 の [Folia](https://github.com/PaperMC/Folia) で動作する **Paper プラグイン** です．
+  - Paper API を全面的に使用しているため， [Spigot](https://www.spigotmc.org/) では使用できません．
+- 必須の依存プラグインはありません．
+- 資源ワールドはデータパックで追加します．Folia は稼働中のワールド作成に対応していないため，Multiverse-Core は使用しません．
 
-詳しいセットアップ方法は [KimchiCore Deploy Guide](./docs/deploy.md) を参照してください，
+詳しいセットアップ方法は [KimchiCore Deploy Guide](./docs/deploy.md) を参照してください．
 
 ## ライセンス
 
@@ -44,5 +39,5 @@ KimchiCore は GNU General Public License v3.0 の下でライセンスされて
 <sub>
   © 2025 Sho Sakuma and Rune of Mer DevTeam.
   <br />
-  KimchiCore and KimchiCore are not affiliated with Mojang Studios or Microsoft.
+  KimchiCore is not affiliated with Mojang Studios or Microsoft.
 </sub>
