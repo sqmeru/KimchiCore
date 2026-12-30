@@ -16,6 +16,7 @@ import dev.kimchi64.kimchiCore.command.impl.money.KimchiMoneyCommand
 import dev.kimchi64.kimchiCore.command.impl.teleport.KimchiTpaCommand
 import dev.kimchi64.kimchiCore.command.impl.teleport.KimchiTpcCommand
 import dev.kimchi64.kimchiCore.command.impl.teleport.KimchiTppCommand
+import dev.kimchi64.kimchiCore.command.impl.teleport.KimchiXtpCommand
 import dev.kimchi64.kimchiCore.command.impl.warp.KimchiWarpCommand
 import dev.kimchi64.kimchiCore.command.register.CommandRegistry
 import dev.kimchi64.kimchiCore.component.actionbar.ActionBarManager
@@ -120,6 +121,7 @@ class KimchiCore : JavaPlugin() {
             .register(KimchiTppCommand(teleportRequestManager, teleportCostCalculator, moneyService))
             .register(KimchiTpaCommand(teleportRequestManager, teleportService, moneyService))
             .register(KimchiTpcCommand(teleportRequestManager))
+            .register(KimchiXtpCommand(teleportService, config.teleport.costs.xtpCost))
             .register(
                 KimchiWarpCommand(
                     warpPointRepository,

@@ -9,6 +9,7 @@ data class TeleportConfig(
 data class TeleportCostConfig(
     val maxCost: ULong = 3000uL,
     val crossWorldBaseCost: ULong = 500uL,
+    val xtpCost: ULong = 500uL,
     val distanceTiers: List<DistanceTier> = defaultDistanceTiers(),
     val crossWorldDistanceTiers: List<DistanceTier> = defaultCrossWorldDistanceTiers(),
 ) {

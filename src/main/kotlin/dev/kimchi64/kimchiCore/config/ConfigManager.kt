@@ -83,6 +83,8 @@ object ConfigManager {
         val maxCost = config.getLong("teleport.costs.maxCost", 1000).toULong()
         val crossWorldBaseCost = config.getLong("teleport.costs.crossWorldBaseCost", 500).toULong()
 
+        val xtpCost = config.getLong("teleport.costs.xtp", 500).coerceAtLeast(0).toULong()
+
         val distanceTiers =
             loadDistanceTiers(config, "teleport.costs.distanceTiers")
                 ?: TeleportCostConfig.defaultDistanceTiers()
@@ -97,6 +99,7 @@ object ConfigManager {
                 TeleportCostConfig(
                     maxCost = maxCost,
                     crossWorldBaseCost = crossWorldBaseCost,
+                    xtpCost = xtpCost,
                     distanceTiers = distanceTiers,
                     crossWorldDistanceTiers = crossWorldDistanceTiers,
                 ),

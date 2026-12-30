@@ -58,6 +58,8 @@ teleport:
     maxCost: 3000
     ### ワールド間移動の基本料金 (ドル)
     crossWorldBaseCost: 150
+    ### /xtp の料金 (ドル)．距離に関係なく一律で，0 にすると無料になります
+    xtp: 500
 
 # ワールド設定
 # ワールド名 (例: world) またはキー (例: minecraft:shigen) を指定します．
