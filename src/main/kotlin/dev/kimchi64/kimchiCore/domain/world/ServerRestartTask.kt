@@ -75,13 +75,18 @@ class ServerRestartTask(
         secondsLeft: Long,
         withReset: Boolean,
     ) {
-        val suffix = if (withReset) "（資源ワールドのリセットも行います）" else ""
+        val closesOnly = withReset && reset.action == ResetAction.CLOSE
+        val event =
+            when {
+                closesOnly -> "資源ワールドへの入場を停止します"
+                withReset -> "サーバーを再起動します（資源ワールドのリセットも行います）"
+                else -> "サーバーを再起動します"
+            }
         val message =
             when {
-                secondsLeft % 60 == 0L && (secondsLeft / 60).toInt() in restart.warnMinutes ->
-                    "サーバーはあと ${secondsLeft / 60} 分で再起動します$suffix"
-                secondsLeft.toInt() in restart.warnSeconds -> "サーバーはあと $secondsLeft 秒で再起動します$suffix"
-                secondsLeft <= restart.countdownSeconds -> "再起動まであと $secondsLeft 秒"
+                secondsLeft % 60 == 0L && (secondsLeft / 60).toInt() in restart.warnMinutes -> "あと ${secondsLeft / 60} 分で$event"
+                secondsLeft.toInt() in restart.warnSeconds -> "あと $secondsLeft 秒で$event"
+                secondsLeft <= restart.countdownSeconds -> if (closesOnly) "入場停止まであと $secondsLeft 秒" else "再起動まであと $secondsLeft 秒"
                 else -> return
             }
         if (announced.add(secondsLeft)) broadcast(message)

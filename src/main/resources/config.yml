@@ -75,9 +75,9 @@ world:
   resourceEnd: "minecraft:shigen_end"
   ## 全ワールドで，死亡してもアイテムを落とさないようにするか
   keepInventory: true
-  ## 資源ワールドのワールドボーダーの半径 (ブロック)．0 で変更しない
+  ## 資源ワールドのワールドボーダーの半径 (ブロック)．0 で変更しない．資源ネザーと資源エンドには適用されません
   resourceBorderRadius: 0
-  ## 資源ワールドで PvP を許可するか
+  ## 資源ワールドで PvP を許可するか．資源ネザーと資源エンドには適用されません
   resourcePvp: false
 
 # /spawn の移動先 (生活ワールドの座標)
