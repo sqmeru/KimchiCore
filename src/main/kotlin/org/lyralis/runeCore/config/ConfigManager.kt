@@ -29,7 +29,6 @@ object ConfigManager {
             Config(
                 plugin =
                     PluginConfig(
-                        patchNoteURL = config.getString("plugin.patchNoteURL", "https://example.com")!!,
                         motd = config.getStringList("plugin.motd"),
                         firstMotd = config.getStringList("plugin.noKnownPlayers.firstMotd"),
                         tutorialRune = config.getLong("plugin.noKnownPlayers.tutorialRune"),

@@ -6,7 +6,6 @@ import org.lyralis.runeCore.command.impl.RuneCustomGiveCommand
 import org.lyralis.runeCore.command.impl.RuneDiceCommand
 import org.lyralis.runeCore.command.impl.RuneLogoutCommand
 import org.lyralis.runeCore.command.impl.RuneMenuCommand
-import org.lyralis.runeCore.command.impl.RunePatchNoteCommand
 import org.lyralis.runeCore.command.impl.RunePayCommand
 import org.lyralis.runeCore.command.impl.RunePlayTimeCommand
 import org.lyralis.runeCore.command.impl.RunePlayerInfoCommand
@@ -122,7 +121,6 @@ class RuneCore : JavaPlugin() {
             .register(RuneLevelCommand(moneyService, experienceService))
             .register(RuneLogoutCommand())
             .register(RuneMenuCommand(experienceService, moneyService))
-            .register(RunePatchNoteCommand())
             .register(RunePayCommand(moneyService))
             .register(RunePlayerInfoCommand(playerService))
             .register(RunePlayerListCommand(playerService))

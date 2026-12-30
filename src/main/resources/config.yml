@@ -5,8 +5,6 @@
 
 # 一般設定
 plugin:
-  ## /patchnote で表示されるパッチノートの URL
-  patchNoteURL: "https://example.com"
   ## サーバー参加時に送信される Motd
   motd:
     - " --- Welcome to Rune of Mer! --- "
