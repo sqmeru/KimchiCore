@@ -70,10 +70,11 @@ class CommandRegistry(
             .annotations
             .filterIsInstance<CommandPermission>()
             .firstOrNull()
-            ?.let { permission ->
+            ?.let { annotation ->
+                val permission = checkNotNull(annotation.value.objectInstance) { "${annotation.value} must be an object" }
                 literal =
                     literal.requires { source ->
-                        source.sender.hasPermission(permission.value.toString())
+                        source.sender.hasPermission(permission.node)
                     }
             }
 

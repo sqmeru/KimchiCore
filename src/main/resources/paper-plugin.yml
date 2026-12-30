@@ -28,3 +28,5 @@ permissions:
       - kimchicore.player.admin.command.money.add
       - kimchicore.player.admin.command.money.reduce
 
+      # Warp
+      - kimchicore.player.admin.command.warp.addpoint
