@@ -34,7 +34,6 @@ jobs:
 
     - name: Run tests
       run: ./gradlew test --no-daemon
-      continue-on-error: true
 
     - name: Post test results to PR
       if: github.event_name == 'pull_request' && always()
@@ -53,4 +52,5 @@ jobs:
       with:
         name: kimchi-core-jar-${{ github.sha }}
         path: build/libs/*-all.jar
-        retention-days: 7
+        if-no-files-found: error
+        retention-days: ${{ github.event_name == 'push' && 90 || 7 }}
