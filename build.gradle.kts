@@ -22,7 +22,7 @@ repositories {
 val exposedVersion = "0.61.0"
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
+    compileOnly("dev.folia:folia-api:26.3.build.31-stable")
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8")
     // InvUI は Paper の library loader を通してロードするため compileOnly
     compileOnly("xyz.xenondevs.invui:invui:1.49")
@@ -38,7 +38,7 @@ dependencies {
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
     testImplementation("org.junit.jupiter:junit-jupiter:6.0.3")
     testImplementation("io.mockk:mockk:1.14.9")
-    testImplementation("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
+    testImplementation("dev.folia:folia-api:26.3.build.31-stable")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -48,7 +48,7 @@ tasks {
     }
 }
 
-val targetJavaVersion = 21
+val targetJavaVersion = 25
 kotlin {
     jvmToolchain(targetJavaVersion)
 }
