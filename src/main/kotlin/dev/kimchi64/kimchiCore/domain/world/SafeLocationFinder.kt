@@ -36,7 +36,7 @@ fun findSafeLocation(preferred: Location): Location {
             candidateHeights(world, x, z, preferred.blockY)
                 .map { world.getBlockAt(x, it, z) }
                 .firstOrNull { it.isSafeToStandIn() }
-        } ?: buildPlatform(world, preferred)
+        } ?: buildPlatform(world, platformCenter(preferred))
 
     return Location(world, feet.x + 0.5, feet.y.toDouble(), feet.z + 0.5, preferred.yaw, preferred.pitch)
 }
@@ -60,6 +60,14 @@ fun buildPlatform(
     }
     return world.getBlockAt(center.blockX, y, center.blockZ)
 }
+
+private fun platformCenter(preferred: Location): Location =
+    if (preferred.world.hasCeiling()) {
+        preferred
+    } else {
+        // Above the sea; the preferred height may be in a cave below it.
+        preferred.clone().apply { y = world.getHighestBlockYAt(preferred) + 1.0 }
+    }
 
 private fun candidateHeights(
     world: World,
