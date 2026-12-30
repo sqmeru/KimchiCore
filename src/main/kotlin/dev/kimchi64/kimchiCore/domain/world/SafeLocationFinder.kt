@@ -67,7 +67,8 @@ private fun candidateHeights(
     z: Int,
     preferredY: Int,
 ): List<Int> =
-    if (world.environment == World.Environment.NETHER) {
+    // Not World#getEnvironment: it is CUSTOM for every datapack dimension.
+    if (world.hasCeiling()) {
         (world.minHeight + 1..<NETHER_CEILING).sortedBy { abs(it - preferredY) }
     } else {
         listOf(world.getHighestBlockYAt(x, z) + 1)
