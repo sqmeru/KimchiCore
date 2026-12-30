@@ -43,6 +43,12 @@ class TrashInventoryListener(
 
         val savedItems = trashContents.map { it.clone() }
 
+        // A player who is leaving never sees the dialog.
+        if (event.reason == InventoryCloseEvent.Reason.DISCONNECT) {
+            returnItemsToPlayer(player, savedItems)
+            return
+        }
+
         var trashCost = 0uL
         var isRare = false
 
@@ -82,11 +88,9 @@ class TrashInventoryListener(
                                 moneyService.addBalance(player, trashCost)
                                 player.sendMessage("${trashContents.size} アイテムを ${trashCost.toDollarString()} で売却・処分しました".infoMessage())
                             }
-                            ConfirmationResult.Denied -> {
+                            ConfirmationResult.Denied, ConfirmationResult.Cancelled -> {
                                 returnItemsToPlayer(player, savedItems)
                                 player.sendMessage("売却をキャンセルしました。アイテムは全てインベントリへ返却しました".systemMessage())
-                            }
-                            ConfirmationResult.Cancelled -> {
                             }
                         }
                     }
