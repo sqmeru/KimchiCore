@@ -1,94 +1,153 @@
-# RuneCore Deploy Guide
+# サーバーの作り方
 
-RuneCore のデプロイガイド． 
+KimchiCore を入れた Minecraft サーバーを，はじめから作る手順です．Docker を使ったことがない方でも進められるように書いています．上から順に進めてください．
 
-> ![WARNING]
-> 
-> Rune of Mer で使用されているデプロイガイドではありません．このデプロイガイドは最低限の環境で構築することを目的にしています．本番環境での使用は推奨していません．
+作業時間のほとんどは，ダウンロードの待ち時間です．
 
-<!-- TOC -->
-* [RuneCore Deploy Guide](#runecore-deploy-guide)
-  * [前提条件](#前提条件)
-    * [推奨環境](#推奨環境)
-  * [準備](#準備)
-    * [1. Java (JDK) のインストール](#1-java-jdk-のインストール)
-    * [2. MariaDB のインストール](#2-mariadb-のインストール)
-      * [Docker を使用する場合](#docker-を使用する場合)
-      * [ネイティブインストール (Linux Ubuntu/Debian)](#ネイティブインストール-linux-ubuntudebian)
-    * [3. RuneCore のインストール](#3-runecore-のインストール)
-      * [リリース版を使用する (推奨)](#リリース版を使用する-推奨)
-      * [ベータ版を使用する](#ベータ版を使用する)
-      * [ソースからビルドする](#ソースからビルドする)
-    * [4. Paper サーバを構築する](#4-paper-サーバを構築する)
-      * [サーバーディレクトリの作成](#サーバーディレクトリの作成)
-      * [Paper のダウンロードと起動](#paper-のダウンロードと起動)
-      * [サーバ設定の調整](#サーバ設定の調整)
-      * [RuneCore と推奨・依存関係のプラグインを導入する](#runecore-と推奨依存関係のプラグインを導入する)
-      * [設定ファイルの作成](#設定ファイルの作成)
-      * [権限の設定](#権限の設定)
-    * [5. サーバの起動](#5-サーバの起動)
-    * [6. データベース接続の確認](#6-データベース接続の確認)
-    * [7. プレイヤーとして接続する](#7-プレイヤーとして接続する)
-  * [ヒント](#ヒント)
-    * [JVM の最適化](#jvm-の最適化)
-<!-- TOC -->
+## はじめに: Docker とは
 
-## 前提条件
+Docker は，アプリを「必要なもの一式が入った箱」ごと動かす仕組みです．この箱を**コンテナ**と呼びます．Java やデータベースを自分でインストールしなくても，設定ファイルを 1 つ書けば，必要なものがそろった状態で動きます．
 
-RuneCore を導入した Paper サーバを構築するためには以下の環境が必要です．
+このガイドでは，次の 2 つのコンテナを動かします．
 
-- **Java 21**
-  - Rune of Mer では Zulu OpenJDK を使用しています．
-- **MariaDB 12** 
-  - RuneCore は MariaDB 上にデータベースを構築します．
-- **Paper 1.21.10**
-  - RuneCore は Paper API を使用しているため，Spigot では使用できません．
+| コンテナ | 役割 |
+|---|---|
+| `minecraft` | Minecraft サーバー本体 (Folia) です．KimchiCore はこの中で動きます |
+| `mariadb` | 所持金やワープ地点を保存するデータベースです |
 
-### 推奨環境
+2 つの設定は `compose.yml` というファイルにまとめて書きます．このファイルを読んでコンテナをまとめて動かすのが，`docker compose` コマンドです．
 
-- **OS**: Linux
-- **メモリ**: 最低8GB，推奨 16GB 以上
-  - Minecraft サーバではプレイヤー人数に比例して必要なメモリ量が増えます．
-  - MariaDB の動作も考え， 16GB 以上のメモリを用意しておくことを推奨します．
-- **CPU**: 高クロックな CPU
-  - Minecraft はシングルスレッドの性能を要求するため，なるべく高クロックな CPU を推奨します．
+> [!NOTE]
+>
+> コンテナは，作り直すと中身が消えます．そのため，ワールドやデータベースは，コンテナの外にあるフォルダーに保存する設定にしてあります．
 
-## 準備
+## 用意するもの
 
-### 1. Java (JDK) のインストール
+- **Linux のサーバー** (Ubuntu など)
+  - メモリは 8 GB 以上，できれば 16 GB 以上をおすすめします．
+  - Folia は離れた場所にいるプレイヤーを別々の CPU コアで処理するので，コア数が多いほど有利です．
+- **Docker**
+  - [公式の手順](https://docs.docker.com/engine/install/) から，使っている OS を選んでインストールしてください．`docker compose` も一緒に入ります．
+- **GitHub のアカウント** (プラグインのダウンロードに使います)
+- **Minecraft Java Edition 26.3** (動作の確認に使います)
 
-[Zulu JDK](https://www.azul.com/downloads/?version=java-21-lts&os=linux&package=jdk#zulu) や各種ベンダーのドキュメントを参照し， Java 21 の JDK をインストールしてください．
-
-### 2. MariaDB のインストール
-
-#### Docker を使用する場合
-
-- 以下のコマンドを実行するか， Compose で起動してください．
+インストールできたら，次のコマンドを実行します．どちらもバージョンが表示されれば準備完了です．
 
 ```bash
-docker run -d \
-  --name runecore-mariadb \
-  -p 3306:3306 \
-  -e MYSQL_ROOT_PASSWORD=root \
-  -e MYSQL_DATABASE=runecore_db \
-  -e MYSQL_USER=runecore \
-  -e MYSQL_PASSWORD=runecore \
-  -v mariadb-data:/var/lib/mysql \
-  mariadb:12.1.2
+docker --version
+docker compose version
 ```
 
+> [!TIP]
+>
+> この先で `permission denied` と表示されたら，コマンドの先頭に `sudo` を付けて実行してください．
+> 例: `sudo docker compose up -d`
+
+## 1. フォルダーを作る
+
+サーバーのファイルをすべて入れるフォルダーを作り，その中に移動します．**以降のコマンドは，すべてこのフォルダーの中で実行します．**
+
+```bash
+mkdir -p ~/kimchi-server/data/plugins/KimchiCore
+cd ~/kimchi-server
+```
+
+最終的に，次のような構成になります．
+
+```text
+kimchi-server/
+├── compose.yml              … コンテナの設定 (手順 4 で作ります)
+├── server-setup/            … 資源ワールド用のファイル (手順 2)
+├── data/                    … Minecraft サーバーのデータ
+│   ├── plugins/
+│   │   ├── KimchiCore-x.x.x-all.jar  … プラグイン本体 (手順 3)
+│   │   └── KimchiCore/
+│   │       └── config.yml   … KimchiCore の設定 (手順 5)
+│   └── world/               … ワールド (自動で作られます)
+└── database/                … データベース (自動で作られます)
+```
+
+## 2. 必要なファイルをコピーする
+
+KimchiCore のリポジトリを一時的にダウンロードし，必要なファイルだけをコピーします．
+
+```bash
+git clone --depth 1 https://github.com/sqmeru/KimchiCore.git repo
+cp -r repo/server-setup .
+cp repo/src/main/resources/config.yml data/plugins/KimchiCore/config.yml
+chmod +x server-setup/shigen-reset.sh
+rm -rf repo
+```
+
+コピーしたファイルの役割は次のとおりです．
+
+| ファイル | 役割 |
+|---|---|
+| `server-setup/shigen-datapack` | 資源ワールドを追加するデータパックです |
+| `server-setup/shigen-reset.sh` | 週に一度，サーバーが起動する直前に資源ワールドを作り直すスクリプトです |
+| `config.yml` | KimchiCore の設定ファイルです |
+
+## 3. プラグインをダウンロードする
+
+1. GitHub にログインし，[ビルドの一覧](https://github.com/sqmeru/KimchiCore/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) を開きます．
+2. 一番上にあるものを開きます．
+3. ページの下にある **Artifacts** から，`kimchi-core-jar-` で始まるものをダウンロードします．
+4. ZIP ファイルを展開し，中の `KimchiCore-x.x.x-all.jar` を `data/plugins/` に置きます．
+
+ダウンロードできるのは，ビルドから 90 日間です．
+
+## 4. compose.yml を作る
+
+`kimchi-server` フォルダーに `compose.yml` という名前のファイルを作り，次の内容を貼り付けます．
+
 ```yaml
-  mariadb:
-    image: mariadb:12.1.2
-    container_name: runecore-mariadb
+services:
+  minecraft:
+    image: itzg/minecraft-server:java25
+    # 停止したら自動で起動し直す．毎日の再起動と週次リセットに必要なので，消さないこと
+    restart: unless-stopped
+    # 停止するとき，ワールドの保存が終わるまで待つ時間
+    stop_grace_period: 2m
     ports:
-      - "3306:3306"
+      - "25565:25565"
     volumes:
-      - mariadb-data:/var/lib/mysql
+      - ./data:/data
+      - ./server-setup/shigen-datapack:/datapacks/shigen:ro
+      - ./server-setup/shigen-reset.sh:/server-setup/shigen-reset.sh:ro
     environment:
-      MYSQL_DATABASE: "runecore_db"
-      MYSQL_USER: "runecore" # 適切なユーザーに変更する
-      MYSQL_PASSWORD: "runecore" # 適切なパスワードに変更する
+      # Minecraft の利用規約 (https://aka.ms/MinecraftEULA) に同意する
+      EULA: "TRUE"
+      TYPE: "FOLIA"
+      VERSION: "26.3"
+      TZ: "Asia/Tokyo"
+
+      # ↓ サーバーに合わせて変更する
+      MEMORY: "4G"
+      MAX_PLAYERS: "20"
+      MOTD: "Kimchi Server"
+      DIFFICULTY: "normal"
+      OPS: "YourName"
+
+      # ↓ 資源ワールドに必要な設定．変更しないこと
+      LEVEL: "world"
+      DATAPACKS: "/datapacks/shigen"
+      PRE_START_SCRIPT: "/server-setup/shigen-reset.sh"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  mariadb:
+    image: mariadb:12.2.2
+    restart: unless-stopped
+    volumes:
+      - ./database:/var/lib/mysql
+    environment:
+      TZ: "Asia/Tokyo"
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+      MARIADB_DATABASE: "kimchicore_db"
+      MARIADB_USER: "kimchicore"
+      # ↓ 必ず変更する
+      MARIADB_PASSWORD: "change-me"
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
@@ -96,192 +155,110 @@ docker run -d \
       retries: 5
 ```
 
-#### ネイティブインストール (Linux Ubuntu/Debian)
+次の項目を，自分のサーバーに合わせて書き換えます．
+
+| 項目 | 書き換える内容 |
+|---|---|
+| `MEMORY` | Minecraft に使わせるメモリです．OS とデータベースの分として，2〜3 GB は残してください．8 GB のサーバーなら `5G` ほどが目安です |
+| `MAX_PLAYERS` | 同時に入れる人数です |
+| `MOTD` | サーバー一覧に表示される説明文です |
+| `OPS` | 管理者 (OP) にするプレイヤー名です．複数いる場合は `"Alice,Bob"` のようにカンマで区切ります |
+| `MARIADB_PASSWORD` | データベースのパスワードです．英数字だけの長い文字列にしてください |
+
+> [!WARNING]
+>
+> - 行の先頭にある空白にも意味があります．ずれると動かないので，そのまま残してください．
+> - `MARIADB_PASSWORD` が反映されるのは，最初に起動したときだけです．起動する前に決めてください．
+
+## 5. KimchiCore の設定をする
+
+`data/plugins/KimchiCore/config.yml` を開き，`database` の `password` を，`compose.yml` の `MARIADB_PASSWORD` と**同じもの**に変更します．
+
+```yaml
+database:
+  host: "mariadb"
+  port: 3306
+  name: "kimchicore_db"
+  username: "kimchicore"
+  password: "change-me"   # compose.yml と同じパスワードにする
+```
+
+`host` の `mariadb` は，`compose.yml` に書いたコンテナの名前です．ほかの項目は，あとから変更できます．
+
+## 6. 起動する
 
 ```bash
-sudo apt update
-sudo apt install mariadb-server
-
-# セキュリティ設定
-sudo mysql_secure_installation
-
-# データベースとユーザーの作成
-sudo mysql -u root -p
+docker compose up -d
 ```
 
-```sql
-CREATE DATABASE runecore_db;
-CREATE USER 'runecore'@'localhost' IDENTIFIED BY 'runecore';
-GRANT ALL PRIVILEGES ON runecore_db.* TO 'runecore'@'localhost';
-FLUSH PRIVILEGES;
-EXIT;
-```
+`-d` は，裏で動かし続けるという意味です．ターミナルを閉じても，サーバーは止まりません．
 
-- 初回起動時のマイグレーションなどは自動で行われます．
-
-### 3. RuneCore のインストール
-
-#### リリース版を使用する (推奨)
-
-RuneCore のリリース版は [GitHub Releases](https://github.com/rune-of-mer/RuneCore/releases) からダウンロード可能です．
-
-#### ベータ版を使用する
-
-- RuneCore では CI でのビルド時にアーティファクトとして RuneCore の成果物が公開されています．
-  - CI 完了後の1週間限定でダウンロードできます．
-  - ただし，ベータ版は不具合が存在する場合があります．**本番環境では使用しないでください**．
-
-1. RuneCore の [CI](https://github.com/rune-of-mer/RuneCore/actions/workflows/build.yml?query=is%3Asuccess) を開く
-2. `main` ブランチで実行が成功している CI を開く
-3. `Artifacts` にある `rune-core-jar-*` をダウンロードする
-4. ダウンロードされた ZIP ファイルの中に Jar が入っています．
-
-![](https://github.com/user-attachments/assets/ff7cd772-86e2-4c5e-94f0-0e3ce93d12b0)
-
-#### ソースからビルドする
+はじめて起動するときは，必要なものをダウンロードするので数分かかります．次のコマンドで様子を確認してください．
 
 ```bash
-# リポジトリのクローン
-git clone https://github.com/rune-of-mer/RuneCore.git
-cd RuneCore
-
-# ビルド
-./gradlew shadowJar
-
-# 成果物は build/libs/rune-core-x.x.x-all.jar に生成される
+docker compose logs -f minecraft
 ```
 
-### 4. Paper サーバを構築する
-
-#### サーバーディレクトリの作成
-
-```bash
-# サーバー用のディレクトリを作成
-mkdir -p ~/minecraft-server
-cd ~/minecraft-server
-```
-
-#### Paper のダウンロードと起動
-
-[Paper](https://papermc.io/) の公式サイトから Paper をダウンロードします．
-
-```bash
-# 初回起動
-java -Xms2G -Xmx2G -jar paper.jar --nogui
-
-# EULA への同意
-echo "EULA=TRUE" > eula.txt
-```
-
-#### サーバ設定の調整
-
-```properties
-# 基本設定
-server-name=RuneCore Server
-motd=RuneCore を導入した Minecraft サーバー
-max-players=15
-difficulty=normal
-gamemode=survival
-pvp=true
-
-# パフォーマンス設定
-view-distance=10
-simulation-distance=8
-
-# その他
-online-mode=true
-spawn-protection=16
-```
-
-#### RuneCore と推奨・依存関係のプラグインを導入する
-
-- RuneCore を `plugins/` に配置します．
-
-```bash
-cp /path/to/rune-core-all.jar plugins/
-```
-
-- また，以下の推奨・依存関係プラグインを導入します．
-- 推奨プラグイン:
-  - [LuckPerms](https://luckperms.net/download)
-
-#### 設定ファイルの作成
-
-- Paper を一度起動してデフォルト設定を生成します．
-
-```bash
-java -Xms2G -Xmx2G -jar paper.jar --nogui
-```
-
-- `plugins/RuneCore/config.yml` にデフォルト設定が生成されるので編集する．
-
-#### 権限の設定
-
-- 権限を LuckPerms で設定します．
-  - 権限に関するドキュメントは [こちら](./permission.md) を参照してください．
-
-### 5. サーバの起動
-
-- サーバを以下のコマンドで起動します．
-
-```bash
-java -Xms2G -Xmx2G -jar paper.jar --nogui
-```
-
-- 以下のログが出力されることを確認します．
+次の行が出れば起動完了です．
 
 ```log
-[RuneCore] Connecting to database...
-[RuneCore] Database connected.
-[RuneCore] RuneCore enabled.
+[KimchiCore] Database connected.
+[KimchiCore] KimchiCore enabled.
+Done (10.906s)! For help, type "help"
 ```
 
-### 6. データベース接続の確認
+`Ctrl + C` を押すと，ログの表示だけが終わります．サーバーは動いたままです．
 
-- 以下のコマンドを実行し， RuneCore の DB が生成されているかを確認してください．
+ここでエラーが出た場合は，[困ったとき](operation.md#困ったとき) を参照してください．
 
-```bash
-# MariaDB に接続して確認
-mysql -u runecore -p runecore_db
+> [!NOTE]
+>
+> LuckPerms などの権限プラグインは，入れなくてもかまいません．プレイヤー用のコマンドは最初から全員が使え，管理者用のコマンドは `OPS` に書いた人が使えます．
 
-# テーブルが作成されていることを確認
-SHOW TABLES;
-```
+## 7. 接続する
 
-### 7. プレイヤーとして接続する
+1. サーバーのファイアウォールで，**TCP の 25565 番**を開けます．VPS やクラウドの場合は，契約している会社の管理画面でも許可が必要なことがあります．
+2. Minecraft 26.3 で，サーバーの IP アドレスに接続します．
+3. `/menu` でメニューが開き，`/playerinfo` で所持金が `$1,000` になっていれば，KimchiCore は動いています．
 
-- Minecraft クライアントから接続し，以下のコマンドを試してください:
+データベースのポートは，外部に公開していません．開ける必要もありません．
 
-```
-/playerlist
-/level
-/playtime
-/patchnote
-```
+## 8. スポーン地点を決める
 
-## ヒント
+`/spawn` の行き先は，**自分のワールドに合わせて必ず変更してください．** 初期設定の座標は別のワールドのものなので，そのままでは壁の中に出て窒息することがあります．変更が終わるまで，`/spawn`，`/world`，`/shigen` は使わないでください．
 
-### JVM の最適化
+1. 生活ワールド (はじめて接続したときに出るワールド) で，スポーン地点にしたい場所に立ちます．
+2. `F3` キーを押し，左側に表示される `XYZ` の数字を控えます．
+3. 同じ場所で `/setworldspawn` を実行します．はじめて参加した人と，ベッドのない人は，ここに出るようになります．
+4. `config.yml` の `spawn` に，控えた数字を書きます．
 
-```bash
-java -Xms4G -Xmx4G \
-  -XX:+UseG1GC \
-  -XX:+ParallelRefProcEnabled \
-  -XX:MaxGCPauseMillis=200 \
-  -XX:+UnlockExperimentalVMOptions \
-  -XX:+DisableExplicitGC \
-  -XX:+AlwaysPreTouch \
-  -XX:G1NewSizePercent=30 \
-  -XX:G1MaxNewSizePercent=40 \
-  -XX:G1HeapRegionSize=8M \
-  -XX:G1ReservePercent=20 \
-  -XX:G1HeapWastePercent=5 \
-  -XX:G1MixedGCCountTarget=4 \
-  -XX:InitiatingHeapOccupancyPercent=15 \
-  -XX:G1MixedGCLiveThresholdPercent=90 \
-  -XX:G1RSetUpdatingPauseTimePercent=5 \
-  -XX:SurvivorRatio=32 \
-  -XX:+PerfDisableSharedMem \
-  -XX:MaxTenuringThreshold=1 \
-  -jar paper.jar --nogui
-```
+    ```yaml
+    spawn:
+      x: 120.5
+      y: 72
+      z: -34.5
+    ```
+
+5. 再起動して反映します．
+
+    ```bash
+    docker compose restart minecraft
+    ```
+
+## 9. 移動を確認する
+
+もう一度接続し，次のコマンドを試します．
+
+| コマンド | 確認すること |
+|---|---|
+| `/spawn` | 手順 8 で決めた場所に移動する |
+| `/shigen` | 資源ワールドに移動する |
+| `/shigen nether` | 資源ネザーに移動する |
+| `/shigen end` | 資源エンドに移動する |
+
+すべて移動できれば，導入は完了です．
+
+## 次に読むもの
+
+- 設定の変更，バックアップ，更新の方法は [サーバーの運用](operation.md) にまとめています．**公開する前に，バックアップの方法を確認しておいてください．**
+- プレイヤーに案内するコマンドは [コマンド一覧](commands.md) にあります．

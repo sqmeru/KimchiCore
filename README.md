@@ -1,50 +1,49 @@
-# RuneCore
+# KimchiCore
 
-[![Build](https://github.com/rune-of-mer/RuneCore/actions/workflows/build.yml/badge.svg)](https://github.com/rune-of-mer/RuneCore/actions/workflows/build.yml)
-[![Release](https://github.com/rune-of-mer/RuneCore/actions/workflows/release.yml/badge.svg)](https://github.com/rune-of-mer/RuneCore/actions/workflows/release.yml)
-[![Apache License 2.0](https://img.shields.io/github/license/rune-of-mer/RuneCore?color=%239944ee)](https://github.com/rune-of-mer/RuneCore/blob/main/LICENSE)
+[![Build](https://github.com/sqmeru/KimchiCore/actions/workflows/ci.yml/badge.svg)](https://github.com/sqmeru/KimchiCore/actions/workflows/ci.yml)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-Rune of Mer におけるコアプラグイン．
+Minecraft サーバーに，所持金，ショップ，ワープ，資源ワールドなどをまとめて追加するプラグインです．
 
-貢献に関するガイドは [こちら](.github/CONTRIBUTING.md)を参照してください．
-
-- [Contributing Guide](.github/CONTRIBUTING.md)
-- [Dokka (RuneCore API Documentation)](http://runeofmer-api.lyralis.org/)
 - [Discord](https://discord.gg/jSsce2T4Xv)
 
-```shell
-git clone git@github.com:rune-of-mer/RuneCore.git
-cd RuneCore
+## できること
 
-./gradlew shadowJar
-```
+- **お金**: モブを倒すとドル (`$`) が貯まります．プレイヤー間の送金や，ショップでの買い物に使えます．
+- **移動**: 拠点の登録とワープ，ほかのプレイヤーへのテレポート，座標を指定したテレポートができます．
+- **資源ワールド**: 素材を集めるための専用ワールドです．毎週月曜に作り直され，地形も新しくなります．家を建てる「生活ワールド」には影響しません．
+- **自動再起動**: 毎日 4:00 に，予告をしてから再起動します．
 
-_[Supports Minecraft 1.21.10](https://ja.minecraft.wiki/w/Java_Edition_1.21.10) | [Requires Java 21+ and Gradle 9+](.github/CONTRIBUTING.md#開発環境)_
+使えるコマンドは [コマンド一覧](docs/commands.md) にまとめています．
 
-## 依存関係プラグイン
+## 動作環境
 
-RuneCore を動作させるには次のプラグインが必要です．
+| 必要なもの | バージョン | 補足 |
+|---|---|---|
+| [Folia](https://papermc.io/software/folia) | 26.3 | Paper をもとにした，大人数向けのサーバーソフトです．Paper や Spigot では動作を確認していません |
+| Java | 25 | 下のガイドの方法なら，自分で用意する必要はありません |
+| MariaDB | 12 | 所持金などを保存するデータベースです．これもガイドの方法で一緒に用意されます |
 
-- [Multiverse-Core](https://modrinth.com/plugin/multiverse-core)
+ほかに必須のプラグインはありません．LuckPerms などの権限プラグインがなくても，すべての機能を使えます．
 
-## セットアップ
+## はじめかた
 
-- RuneCore は Minecraft 1.21.10 をサポートしている **Paper プラグイン** です．
-  - Paper API を全面的にサポートしているため， [Spigot](https://www.spigotmc.org/) では使用できません．
-  - また，マルチコアでの動作は未検証のため，[Folia](https://github.com/PaperMC/Folia) では動作しません．
+Docker を使って，サーバーとデータベースをまとめて用意する方法をおすすめしています．Docker を使ったことがなくても進められるように，順番に説明しています．
 
-詳しいセットアップ方法は [RuneCore Deploy Guide](./docs/deploy.md) を参照してください，
+1. [サーバーの作り方](docs/deploy.md): はじめて導入するときに読んでください
+2. [サーバーの運用](docs/operation.md): 設定の変更，バックアップ，更新，困ったとき
+3. [コマンド一覧](docs/commands.md): プレイヤー用と管理者用のコマンド，権限
+
+## 開発に参加する
+
+開発環境の準備やコードの決まりは [Contributing Guide](.github/CONTRIBUTING.md) を参照してください．
 
 ## ライセンス
 
-RuneCore は GNU General Public License v3.0 の下でライセンスされています．
-
-当プラグインを再利用する場合はこれらのコードを GPL でライセンスし，ソースコードを公開する必要があります．
-
-当プラグインを使用する場合は [GNU General Public License v3.0](https://gpl.mhatta.org/gpl.ja.html) への理解を深めた後， [LICENSE](LICENSE) ファイルを参照してください．
+KimchiCore は [GNU General Public License v3.0](LICENSE) の下でライセンスされています．改変したものを配布する場合は，同じライセンスでソースコードを公開する必要があります．
 
 <sub>
-  © 2025 Sho Sakuma and Rune of Mer DevTeam.
+  © 2025-2026 kimchi5005.
   <br />
-  RuneCore and Rune of Mer are not affiliated with Mojang Studios or Microsoft.
+  KimchiCore is not affiliated with Mojang Studios or Microsoft.
 </sub>

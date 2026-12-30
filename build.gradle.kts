@@ -6,7 +6,7 @@ plugins {
     id("org.jetbrains.dokka") version "2.2.0"
 }
 
-group = "org.lyralis"
+group = "dev.kimchi64"
 version = "0.1.0"
 
 repositories {
@@ -22,11 +22,10 @@ repositories {
 val exposedVersion = "0.61.0"
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
+    compileOnly("dev.folia:folia-api:26.3.build.31-stable")
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8")
     // InvUI は Paper の library loader を通してロードするため compileOnly
-    compileOnly("xyz.xenondevs.invui:invui:1.49")
-    compileOnly("xyz.xenondevs.invui:invui-kotlin:1.49")
+    compileOnly("xyz.xenondevs.invui:invui:2.5.2")
 
     implementation("org.mariadb.jdbc:mariadb-java-client:3.5.8")
     implementation("org.jetbrains.exposed:exposed-core:$exposedVersion")
@@ -38,17 +37,17 @@ dependencies {
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
     testImplementation("org.junit.jupiter:junit-jupiter:6.0.3")
     testImplementation("io.mockk:mockk:1.14.9")
-    testImplementation("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
+    testImplementation("dev.folia:folia-api:26.3.build.31-stable")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 tasks {
     runServer {
-        minecraftVersion("1.21")
+        minecraftVersion("26.3")
     }
 }
 
-val targetJavaVersion = 21
+val targetJavaVersion = 25
 kotlin {
     jvmToolchain(targetJavaVersion)
 }
@@ -67,6 +66,11 @@ tasks.build {
     dependsOn("shadowJar")
 }
 
+tasks.jar {
+    // Not build/libs: the debug server loads every JAR there, and this one lacks the Kotlin runtime.
+    destinationDirectory = layout.buildDirectory.dir("thin-libs")
+}
+
 tasks.processResources {
     val props = mapOf("version" to version)
     inputs.properties(props)
@@ -77,7 +81,7 @@ tasks.processResources {
 }
 
 dokka {
-    moduleName.set("RuneCore")
+    moduleName.set("KimchiCore")
     dokkaPublications {
         html {
             suppressInheritedMembers = true
@@ -86,7 +90,7 @@ dokka {
     }
     pluginsConfiguration {
         html {
-            footerMessage.set("© 2025 Sho Sakuma and Rune of Mer DevTeam")
+            footerMessage.set("© 2025-2026 kimchi5005")
         }
     }
     dokkaSourceSets {
