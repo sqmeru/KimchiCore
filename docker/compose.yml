@@ -1,7 +1,9 @@
 services:
   minecraft:
-    image: itzg/minecraft-server:java21
+    image: itzg/minecraft-server:java25
     container_name: kimchicore-debug-server
+    # Restarts and resource world resets only stop the server
+    restart: unless-stopped
     user: "0:0"
     ports:
       - "25565:25565"
@@ -11,20 +13,23 @@ services:
       - ../build/libs:/plugins:ro
       - ./plugins:/data/plugins
       - ./bukkit.yml:/data/bukkit.yml
+      - ../server-setup/shigen-datapack:/datapacks/shigen:ro
+      - ../server-setup/shigen-reset.sh:/server-setup/shigen-reset.sh:ro
     environment:
       EULA: "TRUE"
-      TYPE: "PAPER"
-      VERSION: "1.21.10"
-      MEMORY: "1G"
+      TYPE: "FOLIA"
+      VERSION: "26.3"
+      MEMORY: "2G"
 
       # デバッグ用高速化設定
-      LEVEL: "world_life"
+      LEVEL: "world"
+      DATAPACKS: "/datapacks/shigen"
+      PRE_START_SCRIPT: "/server-setup/shigen-reset.sh"
       LEVEL_TYPE: "flat"
       VIEW_DISTANCE: "3"
       SIMULATION_DISTANCE: "3"
       GENERATE_STRUCTURES: "false"
       SPAWN_PROTECTION: "0"
-      ALLOW_NETHER: "false"
 
       # 権限関連
       OVERRIDE_SERVER_PROPERTIES: "true"
@@ -33,15 +38,6 @@ services:
       RCON_PASSWORD: "minecraft"
       RCON_PORT: 25575
 
-      # Multiverse-Core でデバッグ用ワールドを作成 (全てフラット)
-      # config.yml の world 設定に対応
-      # world_life は LEVEL で自動生成されるため import で登録
-      RCON_CMDS_STARTUP: |-
-        mv import world_life NORMAL
-        mv create world_resource NORMAL -t FLAT
-        mv create world_resource_nether NETHER -t FLAT
-        mv create world_resource_end THE_END -t FLAT
-        mv
       DIFFICULTY: "peaceful"
       MAX_PLAYERS: "3"
       ONLINE_MODE: "false"

@@ -43,7 +43,7 @@ dependencies {
 
 tasks {
     runServer {
-        minecraftVersion("1.21")
+        minecraftVersion("26.3")
     }
 }
 
@@ -64,6 +64,11 @@ tasks {
 
 tasks.build {
     dependsOn("shadowJar")
+}
+
+tasks.jar {
+    // Not build/libs: the debug server loads every JAR there, and this one lacks the Kotlin runtime.
+    destinationDirectory = layout.buildDirectory.dir("thin-libs")
 }
 
 tasks.processResources {
