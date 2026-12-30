@@ -55,7 +55,7 @@ class RuneMenuCommand(
 
                 structure {
                     +"T # # # H # # # P"
-                    +"# L O A # # W # #"
+                    +"# L O # # # W # #"
                     +"S # # # Q # # # G"
                 }
 
@@ -178,20 +178,6 @@ class RuneMenuCommand(
                                         "§aクリックで開く",
                                     ),
                                 command = "world",
-                            ),
-                        'A' to
-                            MenuItemData(
-                                displayName = "ガチャ",
-                                material = Material.ENDER_CHEST,
-                                lore =
-                                    listOf(
-                                        "",
-                                        "§7ガチャを開きます",
-                                        "§7チケットを使用してアイテムを入手できます",
-                                        "",
-                                        "§aクリックで開く",
-                                    ),
-                                command = "gacha",
                             ),
                     )
 

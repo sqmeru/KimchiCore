@@ -16,8 +16,6 @@ import org.lyralis.runeCore.command.impl.RuneShopCommand
 import org.lyralis.runeCore.command.impl.RuneTrashCommand
 import org.lyralis.runeCore.command.impl.RuneWorldCommand
 import org.lyralis.runeCore.command.impl.experience.RuneExperienceCommand
-import org.lyralis.runeCore.command.impl.gacha.RuneGachaAdminCommand
-import org.lyralis.runeCore.command.impl.gacha.RuneGachaCommand
 import org.lyralis.runeCore.command.impl.level.RuneLevelCommand
 import org.lyralis.runeCore.command.impl.money.RuneMoneyCommand
 import org.lyralis.runeCore.command.impl.teleport.RuneTpaCommand
@@ -30,13 +28,11 @@ import org.lyralis.runeCore.component.bossbar.BossBarManager
 import org.lyralis.runeCore.component.bossbar.ExperienceBossBarProvider
 import org.lyralis.runeCore.config.ConfigManager
 import org.lyralis.runeCore.database.DatabaseManager
-import org.lyralis.runeCore.database.repository.GachaRepository
 import org.lyralis.runeCore.database.repository.PlayerRepository
 import org.lyralis.runeCore.database.repository.SettingsRepository
 import org.lyralis.runeCore.database.repository.StatsRepository
 import org.lyralis.runeCore.database.repository.WarpPointRepository
 import org.lyralis.runeCore.domain.experience.ExperienceService
-import org.lyralis.runeCore.domain.gacha.GachaService
 import org.lyralis.runeCore.domain.money.MoneyService
 import org.lyralis.runeCore.domain.player.PlayerService
 import org.lyralis.runeCore.domain.settings.SettingsService
@@ -49,7 +45,6 @@ import org.lyralis.runeCore.gui.impl.shop.ShopMainGui
 import org.lyralis.runeCore.item.ItemRegistry
 import org.lyralis.runeCore.item.impl.debug.DebugCompassItem
 import org.lyralis.runeCore.listener.CustomItemInteractListener
-import org.lyralis.runeCore.listener.GachaInventoryListener
 import org.lyralis.runeCore.listener.ShopChatInputListener
 import org.lyralis.runeCore.listener.TrashInventoryListener
 import org.lyralis.runeCore.listener.player.PlayerExperienceListener
@@ -74,8 +69,6 @@ class RuneCore : JavaPlugin() {
     private lateinit var teleportRequestManager: TeleportRequestManager
     private lateinit var teleportCostCalculator: TeleportCostCalculator
     private lateinit var teleportService: TeleportService
-    private lateinit var gachaRepository: GachaRepository
-    private lateinit var gachaService: GachaService
 
     override fun onEnable() {
         InvUI.getInstance().setPlugin(this)
@@ -119,10 +112,6 @@ class RuneCore : JavaPlugin() {
         teleportRequestManager = TeleportRequestManager(this, config.teleport.requestTimeoutSeconds)
         teleportRequestManager.start()
 
-        gachaRepository = GachaRepository()
-        gachaService = GachaService(gachaRepository, logger)
-        gachaService.initializeDefaultEvents()
-
         ActionBarManager.initialize(this)
 
         CommandRegistry(this)
@@ -159,9 +148,7 @@ class RuneCore : JavaPlugin() {
                     moneyService,
                     config.teleport.costs.crossWorldBaseCost,
                 ),
-            ).register(RuneGachaCommand(gachaService))
-            .register(RuneGachaAdminCommand(gachaService))
-            .registerAll(lifecycleManager)
+            ).registerAll(lifecycleManager)
 
         server.pluginManager.registerEvents(CustomItemInteractListener(), this)
         server.pluginManager.registerEvents(PlayerExperienceListener(playerService, experienceService, moneyService), this)
@@ -176,7 +163,6 @@ class RuneCore : JavaPlugin() {
         )
         server.pluginManager.registerEvents(TrashInventoryListener(this, moneyService), this)
         server.pluginManager.registerEvents(ShopChatInputListener(this, moneyService, shopMainGui), this)
-        server.pluginManager.registerEvents(GachaInventoryListener(), this)
 
         headCacheCleanupTask = PlayerHeadCacheCleanupTask(this, logger)
         headCacheCleanupTask.start()

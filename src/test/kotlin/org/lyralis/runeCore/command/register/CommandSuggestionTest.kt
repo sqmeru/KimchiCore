@@ -31,9 +31,9 @@ class CommandSuggestionTest {
     /**
      * Test command with subcommands that provide suggestions
      */
-    private class TestGachaCommand : RuneCommand {
-        override val name = "gacha"
-        override val description = "Test gacha command"
+    private class TestEventCommand : RuneCommand {
+        override val name = "event"
+        override val description = "Test event command"
 
         override fun execute(context: RuneCommandContext): CommandResult = CommandResult.Success()
 
@@ -128,8 +128,8 @@ class CommandSuggestionTest {
     }
 
     @Test
-    fun `gacha command should suggest events`() {
-        val command = TestGachaCommand()
+    fun `event command should suggest events`() {
+        val command = TestEventCommand()
         val mockSource = mockk<CommandSourceStack>()
         val mockSender = mockk<CommandSender>()
         every { mockSource.sender } returns mockSender
@@ -137,7 +137,7 @@ class CommandSuggestionTest {
         val context =
             SuggestionContext(
                 source = mockSource,
-                input = "/gacha ev",
+                input = "/event ev",
                 args = listOf("ev"),
                 currentArg = "ev",
             )
@@ -150,8 +150,8 @@ class CommandSuggestionTest {
     }
 
     @Test
-    fun `gacha command should filter by prefix correctly`() {
-        val command = TestGachaCommand()
+    fun `event command should filter by prefix correctly`() {
+        val command = TestEventCommand()
         val mockSource = mockk<CommandSourceStack>()
         val mockSender = mockk<CommandSender>()
         every { mockSource.sender } returns mockSender
@@ -159,7 +159,7 @@ class CommandSuggestionTest {
         val context =
             SuggestionContext(
                 source = mockSource,
-                input = "/gacha event_",
+                input = "/event event_",
                 args = listOf("event_"),
                 currentArg = "event_",
             )
@@ -170,7 +170,7 @@ class CommandSuggestionTest {
 
     @Test
     fun `suggest should handle case insensitive filtering`() {
-        val command = TestGachaCommand()
+        val command = TestEventCommand()
         val mockSource = mockk<CommandSourceStack>()
         val mockSender = mockk<CommandSender>()
         every { mockSource.sender } returns mockSender
@@ -178,7 +178,7 @@ class CommandSuggestionTest {
         val context =
             SuggestionContext(
                 source = mockSource,
-                input = "/gacha EV",
+                input = "/event EV",
                 args = listOf("EV"),
                 currentArg = "EV",
             )

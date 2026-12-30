@@ -20,12 +20,12 @@ class SuggestionContextTest {
         val context =
             SuggestionContext(
                 source = mockSource,
-                input = "/gacha event1",
+                input = "/event event1",
                 args = listOf("event1"),
                 currentArg = "event1",
             )
 
-        assertEquals("/gacha event1", context.input)
+        assertEquals("/event event1", context.input)
         assertEquals(listOf("event1"), context.args)
         assertEquals("event1", context.currentArg)
         assertEquals(mockSender, context.sender)
@@ -40,7 +40,7 @@ class SuggestionContextTest {
         val context =
             SuggestionContext(
                 source = mockSource,
-                input = "/gacha",
+                input = "/event",
                 args = emptyList(),
                 currentArg = "",
             )
@@ -58,7 +58,7 @@ class SuggestionContextTest {
         val context =
             SuggestionContext(
                 source = mockSource,
-                input = "/gacha",
+                input = "/event",
                 args = emptyList(),
                 currentArg = "",
             )
@@ -75,7 +75,7 @@ class SuggestionContextTest {
         val context =
             SuggestionContext(
                 source = mockSource,
-                input = "/gacha ev",
+                input = "/event ev",
                 args = listOf("ev"),
                 currentArg = "ev",
             )
@@ -95,7 +95,7 @@ class SuggestionContextTest {
         val context =
             SuggestionContext(
                 source = mockSource,
-                input = "/gacha EV",
+                input = "/event EV",
                 args = listOf("EV"),
                 currentArg = "EV",
             )
@@ -115,7 +115,7 @@ class SuggestionContextTest {
         val context =
             SuggestionContext(
                 source = mockSource,
-                input = "/gacha xyz",
+                input = "/event xyz",
                 args = listOf("xyz"),
                 currentArg = "xyz",
             )
@@ -135,7 +135,7 @@ class SuggestionContextTest {
         val context =
             SuggestionContext(
                 source = mockSource,
-                input = "/gacha ",
+                input = "/event ",
                 args = listOf(""),
                 currentArg = "",
             )
