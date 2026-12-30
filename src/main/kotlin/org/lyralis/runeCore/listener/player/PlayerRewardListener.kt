@@ -40,7 +40,6 @@ class PlayerRewardListener(
             killer.sendMessage("${victim.name} を倒しました".infoMessage())
             victim.sendMessage("${killer.name} に倒されました".infoMessage())
             playerService.incrementKills(killer.uniqueId)
-            playerService.incrementDeaths(victim.uniqueId)
             Bukkit.broadcast(
                 "[PvP] ${killer.name} >>> ${victim.name}".systemMessage(),
             )
@@ -58,7 +57,6 @@ class PlayerRewardListener(
         val player = event.player
 
         playerService.incrementDeaths(player.uniqueId)
-        event.deathMessage()
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

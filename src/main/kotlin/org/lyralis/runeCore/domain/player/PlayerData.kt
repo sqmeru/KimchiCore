@@ -7,8 +7,6 @@ import java.util.UUID
  * プレイヤーデータを示すモデル
  *
  * @param uuid プレイヤーの UUID
- * @param level プレイヤーのレベル
- * @param experience プレイヤーの経験値
  * @param balance プレイヤーの所持金
  * @param lastLoginAt 最終ログイン日時
  * @param createdAt データの作成日時
