@@ -1,94 +1,153 @@
-# KimchiCore Deploy Guide
+# サーバーの作り方
 
-KimchiCore のデプロイガイド． 
+KimchiCore を入れた Minecraft サーバーを，はじめから作る手順です．Docker を使ったことがない方でも進められるように書いています．上から順に進めてください．
 
-> [!WARNING]
-> 
-> KimchiCore で使用されているデプロイガイドではありません．このデプロイガイドは最低限の環境で構築することを目的にしています．本番環境での使用は推奨していません．
+作業時間のほとんどは，ダウンロードの待ち時間です．
 
-<!-- TOC -->
-* [KimchiCore Deploy Guide](#kimchicore-deploy-guide)
-  * [前提条件](#前提条件)
-    * [推奨環境](#推奨環境)
-  * [準備](#準備)
-    * [1. Java (JDK) のインストール](#1-java-jdk-のインストール)
-    * [2. MariaDB のインストール](#2-mariadb-のインストール)
-      * [Docker を使用する場合](#docker-を使用する場合)
-      * [ネイティブインストール (Linux Ubuntu/Debian)](#ネイティブインストール-linux-ubuntudebian)
-    * [3. KimchiCore のインストール](#3-kimchicore-のインストール)
-      * [CI のビルドを使用する (推奨)](#ci-のビルドを使用する-推奨)
-      * [ソースからビルドする](#ソースからビルドする)
-    * [4. Folia サーバを構築する](#4-folia-サーバを構築する)
-      * [サーバーディレクトリの作成](#サーバーディレクトリの作成)
-      * [Folia のダウンロードと起動](#folia-のダウンロードと起動)
-      * [サーバ設定の調整](#サーバ設定の調整)
-      * [KimchiCore と推奨プラグインを導入する](#kimchicore-と推奨プラグインを導入する)
-      * [資源ワールドの準備](#資源ワールドの準備)
-      * [設定ファイルの作成](#設定ファイルの作成)
-      * [権限の設定](#権限の設定)
-    * [5. サーバの起動](#5-サーバの起動)
-    * [6. データベース接続の確認](#6-データベース接続の確認)
-    * [7. プレイヤーとして接続する](#7-プレイヤーとして接続する)
-  * [ヒント](#ヒント)
-    * [JVM の最適化](#jvm-の最適化)
-<!-- TOC -->
+## はじめに: Docker とは
 
-## 前提条件
+Docker は，アプリを「必要なもの一式が入った箱」ごと動かす仕組みです．この箱を**コンテナ**と呼びます．Java やデータベースを自分でインストールしなくても，設定ファイルを 1 つ書けば，必要なものがそろった状態で動きます．
 
-KimchiCore を導入した Folia サーバを構築するためには以下の環境が必要です．
+このガイドでは，次の 2 つのコンテナを動かします．
 
-- **Java 25**
-  - KimchiCore では Zulu OpenJDK を使用しています．
-- **MariaDB 12** 
-  - KimchiCore は MariaDB 上にデータベースを構築します．
-- **Folia 26.3**
-  - KimchiCore は Paper API を使用しているため，Spigot では使用できません．
+| コンテナ | 役割 |
+|---|---|
+| `minecraft` | Minecraft サーバー本体 (Folia) です．KimchiCore はこの中で動きます |
+| `mariadb` | 所持金やワープ地点を保存するデータベースです |
 
-### 推奨環境
+2 つの設定は `compose.yml` というファイルにまとめて書きます．このファイルを読んでコンテナをまとめて動かすのが，`docker compose` コマンドです．
 
-- **OS**: Linux
-- **メモリ**: 最低8GB，推奨 16GB 以上
-  - Minecraft サーバではプレイヤー人数に比例して必要なメモリ量が増えます．
-  - MariaDB の動作も考え， 16GB 以上のメモリを用意しておくことを推奨します．
-- **CPU**: 高クロックな CPU
-  - Folia は離れた地域を別々のスレッドで処理するため，コア数にも余裕があることを推奨します．
+> [!NOTE]
+>
+> コンテナは，作り直すと中身が消えます．そのため，ワールドやデータベースは，コンテナの外にあるフォルダーに保存する設定にしてあります．
 
-## 準備
+## 用意するもの
 
-### 1. Java (JDK) のインストール
+- **Linux のサーバー** (Ubuntu など)
+  - メモリは 8 GB 以上，できれば 16 GB 以上をおすすめします．
+  - Folia は離れた場所にいるプレイヤーを別々の CPU コアで処理するので，コア数が多いほど有利です．
+- **Docker**
+  - [公式の手順](https://docs.docker.com/engine/install/) から，使っている OS を選んでインストールしてください．`docker compose` も一緒に入ります．
+- **GitHub のアカウント** (プラグインのダウンロードに使います)
+- **Minecraft Java Edition 26.3** (動作の確認に使います)
 
-[Zulu JDK](https://www.azul.com/downloads/?version=java-25-lts&os=linux&package=jdk#zulu) や各種ベンダーのドキュメントを参照し， Java 25 の JDK をインストールしてください．
-
-### 2. MariaDB のインストール
-
-#### Docker を使用する場合
-
-- 以下のコマンドを実行するか， Compose で起動してください．
+インストールできたら，次のコマンドを実行します．どちらもバージョンが表示されれば準備完了です．
 
 ```bash
-docker run -d \
-  --name kimchicore-mariadb \
-  -p 3306:3306 \
-  -e MYSQL_ROOT_PASSWORD=root \
-  -e MYSQL_DATABASE=kimchicore_db \
-  -e MYSQL_USER=kimchicore \
-  -e MYSQL_PASSWORD=kimchicore \
-  -v mariadb-data:/var/lib/mysql \
-  mariadb:12.2.2
+docker --version
+docker compose version
 ```
 
+> [!TIP]
+>
+> この先で `permission denied` と表示されたら，コマンドの先頭に `sudo` を付けて実行してください．
+> 例: `sudo docker compose up -d`
+
+## 1. フォルダーを作る
+
+サーバーのファイルをすべて入れるフォルダーを作り，その中に移動します．**以降のコマンドは，すべてこのフォルダーの中で実行します．**
+
+```bash
+mkdir -p ~/kimchi-server/data/plugins/KimchiCore
+cd ~/kimchi-server
+```
+
+最終的に，次のような構成になります．
+
+```text
+kimchi-server/
+├── compose.yml              … コンテナの設定 (手順 4 で作ります)
+├── server-setup/            … 資源ワールド用のファイル (手順 2)
+├── data/                    … Minecraft サーバーのデータ
+│   ├── plugins/
+│   │   ├── KimchiCore-x.x.x-all.jar  … プラグイン本体 (手順 3)
+│   │   └── KimchiCore/
+│   │       └── config.yml   … KimchiCore の設定 (手順 5)
+│   └── world/               … ワールド (自動で作られます)
+└── database/                … データベース (自動で作られます)
+```
+
+## 2. 必要なファイルをコピーする
+
+KimchiCore のリポジトリを一時的にダウンロードし，必要なファイルだけをコピーします．
+
+```bash
+git clone --depth 1 https://github.com/sqmeru/KimchiCore.git repo
+cp -r repo/server-setup .
+cp repo/src/main/resources/config.yml data/plugins/KimchiCore/config.yml
+chmod +x server-setup/shigen-reset.sh
+rm -rf repo
+```
+
+コピーしたファイルの役割は次のとおりです．
+
+| ファイル | 役割 |
+|---|---|
+| `server-setup/shigen-datapack` | 資源ワールドを追加するデータパックです |
+| `server-setup/shigen-reset.sh` | 週に一度，サーバーが起動する直前に資源ワールドを作り直すスクリプトです |
+| `config.yml` | KimchiCore の設定ファイルです |
+
+## 3. プラグインをダウンロードする
+
+1. GitHub にログインし，[ビルドの一覧](https://github.com/sqmeru/KimchiCore/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) を開きます．
+2. 一番上にあるものを開きます．
+3. ページの下にある **Artifacts** から，`kimchi-core-jar-` で始まるものをダウンロードします．
+4. ZIP ファイルを展開し，中の `KimchiCore-x.x.x-all.jar` を `data/plugins/` に置きます．
+
+ダウンロードできるのは，ビルドから 90 日間です．
+
+## 4. compose.yml を作る
+
+`kimchi-server` フォルダーに `compose.yml` という名前のファイルを作り，次の内容を貼り付けます．
+
 ```yaml
+services:
+  minecraft:
+    image: itzg/minecraft-server:java25
+    # 停止したら自動で起動し直す．毎日の再起動と週次リセットに必要なので，消さないこと
+    restart: unless-stopped
+    # 停止するとき，ワールドの保存が終わるまで待つ時間
+    stop_grace_period: 2m
+    ports:
+      - "25565:25565"
+    volumes:
+      - ./data:/data
+      - ./server-setup/shigen-datapack:/datapacks/shigen:ro
+      - ./server-setup/shigen-reset.sh:/server-setup/shigen-reset.sh:ro
+    environment:
+      # Minecraft の利用規約 (https://aka.ms/MinecraftEULA) に同意する
+      EULA: "TRUE"
+      TYPE: "FOLIA"
+      VERSION: "26.3"
+      TZ: "Asia/Tokyo"
+
+      # ↓ サーバーに合わせて変更する
+      MEMORY: "4G"
+      MAX_PLAYERS: "20"
+      MOTD: "Kimchi Server"
+      DIFFICULTY: "normal"
+      OPS: "YourName"
+
+      # ↓ 資源ワールドに必要な設定．変更しないこと
+      LEVEL: "world"
+      DATAPACKS: "/datapacks/shigen"
+      PRE_START_SCRIPT: "/server-setup/shigen-reset.sh"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
   mariadb:
     image: mariadb:12.2.2
-    container_name: kimchicore-mariadb
-    ports:
-      - "3306:3306"
+    restart: unless-stopped
     volumes:
-      - mariadb-data:/var/lib/mysql
+      - ./database:/var/lib/mysql
     environment:
-      MYSQL_DATABASE: "kimchicore_db"
-      MYSQL_USER: "kimchicore" # 適切なユーザーに変更する
-      MYSQL_PASSWORD: "kimchicore" # 適切なパスワードに変更する
+      TZ: "Asia/Tokyo"
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+      MARIADB_DATABASE: "kimchicore_db"
+      MARIADB_USER: "kimchicore"
+      # ↓ 必ず変更する
+      MARIADB_PASSWORD: "change-me"
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
@@ -96,229 +155,110 @@ docker run -d \
       retries: 5
 ```
 
-#### ネイティブインストール (Linux Ubuntu/Debian)
+次の項目を，自分のサーバーに合わせて書き換えます．
 
-```bash
-sudo apt update
-sudo apt install mariadb-server
+| 項目 | 書き換える内容 |
+|---|---|
+| `MEMORY` | Minecraft に使わせるメモリです．OS とデータベースの分として，2〜3 GB は残してください．8 GB のサーバーなら `5G` ほどが目安です |
+| `MAX_PLAYERS` | 同時に入れる人数です |
+| `MOTD` | サーバー一覧に表示される説明文です |
+| `OPS` | 管理者 (OP) にするプレイヤー名です．複数いる場合は `"Alice,Bob"` のようにカンマで区切ります |
+| `MARIADB_PASSWORD` | データベースのパスワードです．英数字だけの長い文字列にしてください |
 
-# セキュリティ設定
-sudo mysql_secure_installation
+> [!WARNING]
+>
+> - 行の先頭にある空白にも意味があります．ずれると動かないので，そのまま残してください．
+> - `MARIADB_PASSWORD` が反映されるのは，最初に起動したときだけです．起動する前に決めてください．
 
-# データベースとユーザーの作成
-sudo mysql -u root -p
-```
+## 5. KimchiCore の設定をする
 
-```sql
-CREATE DATABASE kimchicore_db;
-CREATE USER 'kimchicore'@'localhost' IDENTIFIED BY 'kimchicore';
-GRANT ALL PRIVILEGES ON kimchicore_db.* TO 'kimchicore'@'localhost';
-FLUSH PRIVILEGES;
-EXIT;
-```
-
-- 初回起動時のマイグレーションなどは自動で行われます．
-
-### 3. KimchiCore のインストール
-
-#### CI のビルドを使用する (推奨)
-
-- `main` ブランチへの push ごとに，CI がビルドした Jar をアーティファクトとして公開しています．
-  - CI 完了後の 90 日間ダウンロードできます．ダウンロードには GitHub へのログインが必要です．
-
-1. KimchiCore の [CI](https://github.com/sqmeru/KimchiCore/actions/workflows/ci.yml?query=is%3Asuccess) を開く
-2. `main` ブランチで実行が成功している CI を開く
-3. `Artifacts` にある `kimchi-core-jar-*` をダウンロードする
-4. ダウンロードされた ZIP ファイルの中に Jar が入っています．
-
-![](https://github.com/user-attachments/assets/ff7cd772-86e2-4c5e-94f0-0e3ce93d12b0)
-
-#### ソースからビルドする
-
-```bash
-# リポジトリのクローン
-git clone https://github.com/sqmeru/KimchiCore.git
-cd KimchiCore
-
-# ビルド
-./gradlew shadowJar
-
-# 成果物は build/libs/KimchiCore-x.x.x-all.jar に生成される
-```
-
-### 4. Folia サーバを構築する
-
-#### サーバーディレクトリの作成
-
-```bash
-# サーバー用のディレクトリを作成
-mkdir -p ~/minecraft-server
-cd ~/minecraft-server
-```
-
-#### Folia のダウンロードと起動
-
-[PaperMC](https://papermc.io/downloads/folia) の公式サイトから Folia をダウンロードします．
-
-```bash
-# 初回起動
-java -Xms2G -Xmx2G -jar folia.jar --nogui
-
-# EULA への同意
-echo "EULA=TRUE" > eula.txt
-```
-
-#### サーバ設定の調整
-
-```properties
-# 基本設定
-server-name=KimchiCore Server
-motd=KimchiCore を導入した Minecraft サーバー
-max-players=15
-difficulty=normal
-gamemode=survival
-pvp=true
-
-# パフォーマンス設定
-view-distance=10
-simulation-distance=8
-
-# その他
-online-mode=true
-spawn-protection=16
-```
-
-#### KimchiCore と推奨プラグインを導入する
-
-- KimchiCore を `plugins/` に配置します．
-
-```bash
-cp /path/to/KimchiCore-x.x.x-all.jar plugins/
-```
-
-- また，以下のプラグインの導入を推奨します．
-  - [LuckPerms](https://luckperms.net/download)
-
-#### 資源ワールドの準備
-
-`/shigen` で移動する資源ワールドは [データパック](../server-setup/shigen-datapack) で追加します．Folia は稼働中のワールドの作成・削除に対応していないため，週次リセットでの削除はサーバーの起動前に行います．
-
-1. `server-setup/shigen-datapack` を `world/datapacks/shigen` としてコピーします．
-
-    ```bash
-    mkdir -p world/datapacks
-    cp -r /path/to/KimchiCore/server-setup/shigen-datapack world/datapacks/shigen
-    ```
-
-2. サーバーが停止したら自動的に起動し直すようにします．
-    - KimchiCore は毎日の再起動とリセットの際に，サーバーを停止するだけです．
-3. サーバーの起動前に [shigen-reset.sh](../server-setup/shigen-reset.sh) を実行するようにします．
-    - リセットの予定時刻を過ぎて停止した場合にだけ資源ワールドを削除し，次の起動時に再生成させます．
-    - `/data` にサーバーのデータを置く環境 ([itzg/minecraft-server](https://github.com/itzg/docker-minecraft-server) など) を前提にしています．それ以外の環境では，スクリプト内の `DATA` を書き換えてください．
-
-itzg/minecraft-server を使う場合の設定例です．
+`data/plugins/KimchiCore/config.yml` を開き，`database` の `password` を，`compose.yml` の `MARIADB_PASSWORD` と**同じもの**に変更します．
 
 ```yaml
-services:
-  minecraft:
-    image: itzg/minecraft-server:java25
-    restart: unless-stopped
-    environment:
-      TYPE: "FOLIA"
-      VERSION: "26.3"
-      DATAPACKS: "/datapacks/shigen"
-      PRE_START_SCRIPT: "/server-setup/shigen-reset.sh"
-    volumes:
-      - ./server-setup/shigen-datapack:/datapacks/shigen:ro
-      - ./server-setup/shigen-reset.sh:/server-setup/shigen-reset.sh:ro
+database:
+  host: "mariadb"
+  port: 3306
+  name: "kimchicore_db"
+  username: "kimchicore"
+  password: "change-me"   # compose.yml と同じパスワードにする
 ```
+
+`host` の `mariadb` は，`compose.yml` に書いたコンテナの名前です．ほかの項目は，あとから変更できます．
+
+## 6. 起動する
+
+```bash
+docker compose up -d
+```
+
+`-d` は，裏で動かし続けるという意味です．ターミナルを閉じても，サーバーは止まりません．
+
+はじめて起動するときは，必要なものをダウンロードするので数分かかります．次のコマンドで様子を確認してください．
+
+```bash
+docker compose logs -f minecraft
+```
+
+次の行が出れば起動完了です．
+
+```log
+[KimchiCore] Database connected.
+[KimchiCore] KimchiCore enabled.
+Done (10.906s)! For help, type "help"
+```
+
+`Ctrl + C` を押すと，ログの表示だけが終わります．サーバーは動いたままです．
+
+ここでエラーが出た場合は，[困ったとき](operation.md#困ったとき) を参照してください．
 
 > [!NOTE]
 >
-> リセットのたびに，資源ワールドは新しいシードで生成されます．生活ワールドのシードは変わりません．
->
-> シードの差し替えは Folia の内部ファイル (`world_gen_settings.dat` と `level_overrides.dat`) を書き換えて行います．Minecraft のバージョンを上げるときは，リセット後に地形が変わることを確認してください．差し替えに失敗した場合は警告がログに出て，生活ワールドと同じシードで再生成されます．
+> LuckPerms などの権限プラグインは，入れなくてもかまいません．プレイヤー用のコマンドは最初から全員が使え，管理者用のコマンドは `OPS` に書いた人が使えます．
 
-再起動とリセットの日時は `config.yml` の `restart` と `resourceReset` で変更できます．
+## 7. 接続する
 
-#### 設定ファイルの作成
+1. サーバーのファイアウォールで，**TCP の 25565 番**を開けます．VPS やクラウドの場合は，契約している会社の管理画面でも許可が必要なことがあります．
+2. Minecraft 26.3 で，サーバーの IP アドレスに接続します．
+3. `/menu` でメニューが開き，`/playerinfo` で所持金が `$1,000` になっていれば，KimchiCore は動いています．
 
-- Folia を一度起動してデフォルト設定を生成します．
+データベースのポートは，外部に公開していません．開ける必要もありません．
 
-```bash
-java -Xms2G -Xmx2G -jar folia.jar --nogui
-```
+## 8. スポーン地点を決める
 
-- `plugins/KimchiCore/config.yml` にデフォルト設定が生成されるので編集する．
+`/spawn` の行き先は，**自分のワールドに合わせて必ず変更してください．** 初期設定の座標は別のワールドのものなので，そのままでは壁の中に出て窒息することがあります．変更が終わるまで，`/spawn`，`/world`，`/shigen` は使わないでください．
 
-#### 権限の設定
+1. 生活ワールド (はじめて接続したときに出るワールド) で，スポーン地点にしたい場所に立ちます．
+2. `F3` キーを押し，左側に表示される `XYZ` の数字を控えます．
+3. 同じ場所で `/setworldspawn` を実行します．はじめて参加した人と，ベッドのない人は，ここに出るようになります．
+4. `config.yml` の `spawn` に，控えた数字を書きます．
 
-- 権限を LuckPerms で設定します．
-  - 権限ノードの一覧は [paper-plugin.yml](../src/main/resources/paper-plugin.yml) を参照してください．
+    ```yaml
+    spawn:
+      x: 120.5
+      y: 72
+      z: -34.5
+    ```
 
-### 5. サーバの起動
+5. 再起動して反映します．
 
-- サーバを以下のコマンドで起動します．
+    ```bash
+    docker compose restart minecraft
+    ```
 
-```bash
-java -Xms2G -Xmx2G -jar folia.jar --nogui
-```
+## 9. 移動を確認する
 
-- 以下のログが出力されることを確認します．
+もう一度接続し，次のコマンドを試します．
 
-```log
-[KimchiCore] Connecting to database...
-[KimchiCore] Database connected.
-[KimchiCore] KimchiCore enabled.
-```
+| コマンド | 確認すること |
+|---|---|
+| `/spawn` | 手順 8 で決めた場所に移動する |
+| `/shigen` | 資源ワールドに移動する |
+| `/shigen nether` | 資源ネザーに移動する |
+| `/shigen end` | 資源エンドに移動する |
 
-### 6. データベース接続の確認
+すべて移動できれば，導入は完了です．
 
-- 以下のコマンドを実行し， KimchiCore の DB が生成されているかを確認してください．
+## 次に読むもの
 
-```bash
-# MariaDB に接続して確認
-mysql -u kimchicore -p kimchicore_db
-
-# テーブルが作成されていることを確認
-SHOW TABLES;
-```
-
-### 7. プレイヤーとして接続する
-
-- Minecraft クライアントから接続し，以下のコマンドを試してください:
-
-```
-/playerlist
-/playtime
-/world
-/shigen nether
-/spawn
-```
-
-## ヒント
-
-### JVM の最適化
-
-```bash
-java -Xms4G -Xmx4G \
-  -XX:+UseG1GC \
-  -XX:+ParallelRefProcEnabled \
-  -XX:MaxGCPauseMillis=200 \
-  -XX:+UnlockExperimentalVMOptions \
-  -XX:+DisableExplicitGC \
-  -XX:+AlwaysPreTouch \
-  -XX:G1NewSizePercent=30 \
-  -XX:G1MaxNewSizePercent=40 \
-  -XX:G1HeapRegionSize=8M \
-  -XX:G1ReservePercent=20 \
-  -XX:G1HeapWastePercent=5 \
-  -XX:G1MixedGCCountTarget=4 \
-  -XX:InitiatingHeapOccupancyPercent=15 \
-  -XX:G1MixedGCLiveThresholdPercent=90 \
-  -XX:G1RSetUpdatingPauseTimePercent=5 \
-  -XX:SurvivorRatio=32 \
-  -XX:+PerfDisableSharedMem \
-  -XX:MaxTenuringThreshold=1 \
-  -jar folia.jar --nogui
-```
+- 設定の変更，バックアップ，更新の方法は [サーバーの運用](operation.md) にまとめています．**公開する前に，バックアップの方法を確認しておいてください．**
+- プレイヤーに案内するコマンドは [コマンド一覧](commands.md) にあります．
