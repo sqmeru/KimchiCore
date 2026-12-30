@@ -43,8 +43,8 @@ class TrashInventoryListener(
 
         val savedItems = trashContents.map { it.clone() }
 
-        // A player who is leaving never sees the dialog.
-        if (event.reason == InventoryCloseEvent.Reason.DISCONNECT) {
+        // Not a check for DISCONNECT: a leaving player's inventory is closed as CANT_USE on Folia.
+        if (event.reason != InventoryCloseEvent.Reason.PLAYER) {
             returnItemsToPlayer(player, savedItems)
             return
         }
