@@ -6,8 +6,6 @@ import org.lyralis.runeCore.command.RuneCommand
 import org.lyralis.runeCore.command.annotation.PlayerOnlyCommand
 import org.lyralis.runeCore.command.register.CommandResult
 import org.lyralis.runeCore.command.register.RuneCommandContext
-import org.lyralis.runeCore.domain.experience.ExperienceCalculator
-import org.lyralis.runeCore.domain.experience.ExperienceService
 import org.lyralis.runeCore.domain.money.MoneyService
 import org.lyralis.runeCore.gui.getCachedPlayerHead
 import org.lyralis.runeCore.gui.openGui
@@ -23,7 +21,6 @@ private data class MenuItemData(
 
 @PlayerOnlyCommand
 class RuneMenuCommand(
-    private val experienceService: ExperienceService,
     private val moneyService: MoneyService,
 ) : RuneCommand {
     override val name = "menu"
@@ -36,8 +33,6 @@ class RuneMenuCommand(
         val onlinePlayers =
             player.server.onlinePlayers.size
         val maxPlayers = player.server.maxPlayers
-        val level = experienceService.getLevel(player.uniqueId)
-        val experience = experienceService.getExperience(player.uniqueId)
         val money = moneyService.getBalance(player.uniqueId)
 
         player.playSound(
@@ -55,8 +50,8 @@ class RuneMenuCommand(
 
                 structure {
                     +"T # # # H # # # P"
-                    +"# L O # # # W # #"
-                    +"S # # # Q # # # G"
+                    +"# # O # # # W # #"
+                    +"# # # # Q # # # G"
                 }
 
                 decoration('#', Material.WHITE_STAINED_GLASS_PANE)
@@ -77,20 +72,6 @@ class RuneMenuCommand(
                                     ),
                                 command = "playerlist",
                             ),
-                        'L' to
-                            MenuItemData(
-                                displayName = "レベル情報",
-                                material = Material.KNOWLEDGE_BOOK,
-                                lore =
-                                    listOf(
-                                        "",
-                                        "§7レベル情報ページを開きます",
-                                        "§7経験値の確認やレベルアップができます",
-                                        "",
-                                        "§aクリックで開く",
-                                    ),
-                                command = "level",
-                            ),
                         'O' to
                             MenuItemData(
                                 displayName = "ショップ",
@@ -104,20 +85,6 @@ class RuneMenuCommand(
                                         "§aクリックで開く",
                                     ),
                                 command = "shop",
-                            ),
-                        'S' to
-                            MenuItemData(
-                                displayName = "設定",
-                                material = Material.COMPASS,
-                                lore =
-                                    listOf(
-                                        "",
-                                        "§7設定を開きます",
-                                        "§7ボスバーの表示などを切り替えることができます",
-                                        "",
-                                        "§aクリックで開く",
-                                    ),
-                                command = "settings",
                             ),
                         'G' to
                             MenuItemData(
@@ -203,8 +170,6 @@ class RuneMenuCommand(
                             displayName = player.name
                             lore {
                                 +""
-                                +"§7レベル: §e$level §7/ §e${ExperienceCalculator.getMaxLevel()}"
-                                +"§7総経験値: §6$experience §7Exp"
                                 +"§7所持金: §6$money §7Rune"
                                 +""
                                 +"§8UUID: §7${player.uniqueId}"

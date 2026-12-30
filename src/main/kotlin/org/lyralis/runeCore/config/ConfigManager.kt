@@ -31,7 +31,6 @@ object ConfigManager {
                         motd = config.getStringList("plugin.motd"),
                         firstMotd = config.getStringList("plugin.noKnownPlayers.firstMotd"),
                         tutorialRune = config.getLong("plugin.noKnownPlayers.tutorialRune"),
-                        tutorialExp = config.getLong("plugin.noKnownPlayers.tutorialExp"),
                     ),
                 database =
                     DatabaseConfig(

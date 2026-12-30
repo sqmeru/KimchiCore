@@ -9,12 +9,9 @@ import org.lyralis.runeCore.command.impl.RunePayCommand
 import org.lyralis.runeCore.command.impl.RunePlayTimeCommand
 import org.lyralis.runeCore.command.impl.RunePlayerInfoCommand
 import org.lyralis.runeCore.command.impl.RunePlayerListCommand
-import org.lyralis.runeCore.command.impl.RuneSettingsCommand
 import org.lyralis.runeCore.command.impl.RuneShopCommand
 import org.lyralis.runeCore.command.impl.RuneTrashCommand
 import org.lyralis.runeCore.command.impl.RuneWorldCommand
-import org.lyralis.runeCore.command.impl.experience.RuneExperienceCommand
-import org.lyralis.runeCore.command.impl.level.RuneLevelCommand
 import org.lyralis.runeCore.command.impl.money.RuneMoneyCommand
 import org.lyralis.runeCore.command.impl.teleport.RuneTpaCommand
 import org.lyralis.runeCore.command.impl.teleport.RuneTpcCommand
@@ -22,18 +19,13 @@ import org.lyralis.runeCore.command.impl.teleport.RuneTppCommand
 import org.lyralis.runeCore.command.impl.warp.RuneWarpCommand
 import org.lyralis.runeCore.command.register.CommandRegistry
 import org.lyralis.runeCore.component.actionbar.ActionBarManager
-import org.lyralis.runeCore.component.bossbar.BossBarManager
-import org.lyralis.runeCore.component.bossbar.ExperienceBossBarProvider
 import org.lyralis.runeCore.config.ConfigManager
 import org.lyralis.runeCore.database.DatabaseManager
 import org.lyralis.runeCore.database.repository.PlayerRepository
-import org.lyralis.runeCore.database.repository.SettingsRepository
 import org.lyralis.runeCore.database.repository.StatsRepository
 import org.lyralis.runeCore.database.repository.WarpPointRepository
-import org.lyralis.runeCore.domain.experience.ExperienceService
 import org.lyralis.runeCore.domain.money.MoneyService
 import org.lyralis.runeCore.domain.player.PlayerService
-import org.lyralis.runeCore.domain.settings.SettingsService
 import org.lyralis.runeCore.domain.teleport.TeleportCostCalculator
 import org.lyralis.runeCore.domain.teleport.TeleportRequestManager
 import org.lyralis.runeCore.domain.teleport.TeleportService
@@ -42,9 +34,9 @@ import org.lyralis.runeCore.gui.cache.PlayerHeadCacheManager
 import org.lyralis.runeCore.gui.impl.shop.ShopMainGui
 import org.lyralis.runeCore.listener.ShopChatInputListener
 import org.lyralis.runeCore.listener.TrashInventoryListener
-import org.lyralis.runeCore.listener.player.PlayerExperienceListener
 import org.lyralis.runeCore.listener.player.PlayerLoginListener
 import org.lyralis.runeCore.listener.player.PlayerPresenceListener
+import org.lyralis.runeCore.listener.player.PlayerRewardListener
 import org.lyralis.runeCore.listener.player.PlayerWorldTeleportListener
 import xyz.xenondevs.invui.InvUI
 
@@ -52,12 +44,8 @@ class RuneCore : JavaPlugin() {
     private lateinit var databaseManager: DatabaseManager
     private lateinit var playerRepository: PlayerRepository
     private lateinit var statsRepository: StatsRepository
-    private lateinit var settingsRepository: SettingsRepository
     private lateinit var playerService: PlayerService
-    private lateinit var experienceService: ExperienceService
     private lateinit var moneyService: MoneyService
-    private lateinit var settingsService: SettingsService
-    private lateinit var experienceBossBarProvider: ExperienceBossBarProvider
     private lateinit var headCacheCleanupTask: PlayerHeadCacheCleanupTask
     private lateinit var shopMainGui: ShopMainGui
     private lateinit var warpPointRepository: WarpPointRepository
@@ -82,17 +70,9 @@ class RuneCore : JavaPlugin() {
 
         playerRepository = PlayerRepository()
         statsRepository = StatsRepository()
-        settingsRepository = SettingsRepository()
 
         playerService = PlayerService(playerRepository, statsRepository, logger)
-        experienceService = ExperienceService(playerService, logger)
         moneyService = MoneyService(playerService, logger)
-        settingsService = SettingsService(settingsRepository, logger)
-        experienceBossBarProvider =
-            ExperienceBossBarProvider(
-                experienceProvider = { uuid -> experienceService.getExperience(uuid) },
-                levelProvider = { uuid -> experienceService.getLevel(uuid) },
-            )
         shopMainGui = ShopMainGui(moneyService)
 
         warpPointRepository = WarpPointRepository()
@@ -104,17 +84,14 @@ class RuneCore : JavaPlugin() {
         ActionBarManager.initialize(this)
 
         CommandRegistry(this)
-            .register(RuneExperienceCommand(experienceService))
             .register(RuneMoneyCommand(moneyService))
             .register(RuneDiceCommand())
-            .register(RuneLevelCommand(moneyService, experienceService))
             .register(RuneLogoutCommand())
-            .register(RuneMenuCommand(experienceService, moneyService))
+            .register(RuneMenuCommand(moneyService))
             .register(RunePayCommand(moneyService))
             .register(RunePlayerInfoCommand(playerService))
-            .register(RunePlayerListCommand(playerService))
+            .register(RunePlayerListCommand())
             .register(RunePlayTimeCommand())
-            .register(RuneSettingsCommand(settingsService, experienceBossBarProvider))
             .register(RuneShopCommand(shopMainGui))
             .register(RuneTrashCommand())
             .register(RuneTppCommand(teleportRequestManager, teleportCostCalculator, moneyService))
@@ -137,12 +114,9 @@ class RuneCore : JavaPlugin() {
                 ),
             ).registerAll(lifecycleManager)
 
-        server.pluginManager.registerEvents(PlayerExperienceListener(playerService, experienceService, moneyService), this)
+        server.pluginManager.registerEvents(PlayerRewardListener(playerService, moneyService), this)
         server.pluginManager.registerEvents(PlayerLoginListener(playerService, logger), this)
-        server.pluginManager.registerEvents(
-            PlayerPresenceListener(experienceService, moneyService, settingsService, experienceBossBarProvider),
-            this,
-        )
+        server.pluginManager.registerEvents(PlayerPresenceListener(moneyService), this)
         server.pluginManager.registerEvents(
             PlayerWorldTeleportListener(),
             this,
@@ -165,11 +139,9 @@ class RuneCore : JavaPlugin() {
             databaseManager.disconnect()
         }
 
-        BossBarManager.shutdown()
         ActionBarManager.shutdown()
 
         playerService.clearAllCache()
-        settingsService.clearAllCache()
 
         PlayerHeadCacheManager.clearAllCache()
 

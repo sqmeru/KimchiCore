@@ -16,8 +16,6 @@ import java.util.UUID
  */
 data class PlayerData(
     val uuid: UUID,
-    val level: UInt = 1u,
-    val experience: ULong = 0uL,
     val balance: ULong = 0uL,
     val lastLoginAt: LocalDateTime? = null,
     val createdAt: LocalDateTime? = null,

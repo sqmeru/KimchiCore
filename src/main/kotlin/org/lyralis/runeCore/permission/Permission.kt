@@ -24,10 +24,6 @@ sealed class Permission(
     sealed class Admin(
         node: String,
     ) : Permission(node) {
-        object ExperienceCommand : Admin("runecore.player.admin.command.experience")
-
-        object ExperienceAddCommand : Admin("runecore.player.admin.command.experience.add")
-
         object MoneyCommand : Admin("runecore.player.admin.command.money")
 
         object MoneySetCommand : Admin("runecore.player.admin.command.money.set")

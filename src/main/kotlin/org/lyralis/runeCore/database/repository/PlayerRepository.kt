@@ -7,7 +7,6 @@ import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
-import org.lyralis.runeCore.database.table.PlayerSettings
 import org.lyralis.runeCore.database.table.PlayerStats
 import org.lyralis.runeCore.database.table.Players
 import org.lyralis.runeCore.domain.player.PlayerData
@@ -18,8 +17,6 @@ class PlayerRepository {
     private fun ResultRow.toPlayer() =
         PlayerData(
             uuid = this[Players.uuid],
-            level = this[Players.level],
-            experience = this[Players.experience],
             balance = this[Players.balance],
             lastLoginAt = this[Players.lastLoginAt],
             createdAt = this[Players.createdAt],
@@ -41,10 +38,6 @@ class PlayerRepository {
 
                 PlayerStats.insert {
                     it[PlayerStats.uuid] = uuid
-                }
-
-                PlayerSettings.insert {
-                    it[PlayerSettings.uuid] = uuid
                 }
             }
 
@@ -89,135 +82,6 @@ class PlayerRepository {
                         .where { Players.uuid eq uuid }
                         .count() > 0
                 RepositoryResult.Success(exists)
-            }
-        } catch (e: Exception) {
-            RepositoryResult.Error(e)
-        }
-
-    /**
-     * 指定された UUID のプレイヤーのレベルを取得します．
-     *
-     * @param uuid プレイヤーの UUID
-     * @return データベース操作の結果を示す [RepositoryResult] とレベル
-     */
-    fun getLevel(uuid: UUID): RepositoryResult<UInt> =
-        try {
-            transaction {
-                Players
-                    .selectAll()
-                    .where { Players.uuid eq uuid }
-                    .map { it[Players.level] }
-                    .singleOrNull()
-                    ?.let { RepositoryResult.Success(it) }
-                    ?: RepositoryResult.NotFound("Player $uuid not found")
-            }
-        } catch (e: Exception) {
-            RepositoryResult.Error(e)
-        }
-
-    /**
-     * 指定された UUID のプレイヤーのレベルを設定します．
-     *
-     * @param uuid プレイヤーの UUID
-     * @param newLevel 新しいレベル
-     * @return データベース操作の結果を示す [RepositoryResult]
-     */
-    fun setLevel(
-        uuid: UUID,
-        newLevel: UInt,
-    ): RepositoryResult<Unit> =
-        try {
-            transaction {
-                val updated =
-                    Players.update({ Players.uuid eq uuid }) {
-                        it[level] = newLevel
-                        it[updatedAt] = LocalDateTime.now()
-                    }
-
-                if (updated > 0) {
-                    RepositoryResult.Success(Unit)
-                } else {
-                    RepositoryResult.NotFound("Player $uuid not found")
-                }
-            }
-        } catch (e: Exception) {
-            RepositoryResult.Error(e)
-        }
-
-    /**
-     * 指定された UUID のプレイヤーの経験値を取得します．
-     *
-     * @param uuid プレイヤーの UUID
-     * @return データベース操作の結果を示す [RepositoryResult] と経験値
-     */
-    fun getExperience(uuid: UUID): RepositoryResult<ULong> =
-        try {
-            transaction {
-                Players
-                    .selectAll()
-                    .where { Players.uuid eq uuid }
-                    .map { it[Players.experience] }
-                    .singleOrNull()
-                    ?.let { RepositoryResult.Success(it) }
-                    ?: RepositoryResult.NotFound("Player $uuid not found")
-            }
-        } catch (e: Exception) {
-            RepositoryResult.Error(e)
-        }
-
-    /**
-     * 指定された UUID のプレイヤーに経験値を追加します．
-     *
-     * @param uuid プレイヤーの UUID
-     * @param amount 追加する経験値
-     * @return データベース操作の結果を示す [RepositoryResult]
-     */
-    fun addExperience(
-        uuid: UUID,
-        amount: ULong,
-    ): RepositoryResult<Unit> =
-        try {
-            transaction {
-                val updated =
-                    Players.update({ Players.uuid eq uuid }) {
-                        it[experience] = experience + amount
-                        it[updatedAt] = LocalDateTime.now()
-                    }
-
-                if (updated > 0) {
-                    RepositoryResult.Success(Unit)
-                } else {
-                    RepositoryResult.NotFound("Player $uuid not found")
-                }
-            }
-        } catch (e: Exception) {
-            RepositoryResult.Error(e)
-        }
-
-    /**
-     * 指定された UUID のプレイヤーの経験値を設定します．
-     *
-     * @param uuid プレイヤーの UUID
-     * @param amount 設定する経験値
-     * @return データベース操作の結果を示す [RepositoryResult]
-     */
-    fun setExperience(
-        uuid: UUID,
-        amount: ULong,
-    ): RepositoryResult<Unit> =
-        try {
-            transaction {
-                val updated =
-                    Players.update({ Players.uuid eq uuid }) {
-                        it[experience] = amount
-                        it[updatedAt] = LocalDateTime.now()
-                    }
-
-                if (updated > 0) {
-                    RepositoryResult.Success(Unit)
-                } else {
-                    RepositoryResult.NotFound("Player $uuid not found")
-                }
             }
         } catch (e: Exception) {
             RepositoryResult.Error(e)

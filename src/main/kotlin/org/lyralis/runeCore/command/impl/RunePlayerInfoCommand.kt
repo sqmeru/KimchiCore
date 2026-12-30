@@ -5,7 +5,6 @@ import org.lyralis.runeCore.command.RuneCommand
 import org.lyralis.runeCore.command.annotation.PlayerOnlyCommand
 import org.lyralis.runeCore.command.register.CommandResult
 import org.lyralis.runeCore.command.register.RuneCommandContext
-import org.lyralis.runeCore.domain.experience.ExperienceCalculator
 import org.lyralis.runeCore.domain.player.PlayerService
 import org.lyralis.runeCore.gui.getCachedPlayerHead
 import org.lyralis.runeCore.gui.openGui
@@ -42,9 +41,6 @@ class RunePlayerInfoCommand(
         val kd = playerService.getKillDeathRatio(player.uniqueId)!!
         val playTime = player.getFormattedPlayTime()
 
-        val maxLevel = ExperienceCalculator.getMaxLevel()
-        val multiplier = ExperienceCalculator.getMultiplier()
-
         return player
             .openGui {
                 title = "プレイヤー情報"
@@ -52,7 +48,7 @@ class RunePlayerInfoCommand(
 
                 structure {
                     +"# # # # H # # # #"
-                    +"# L E M P B T . #"
+                    +"# . M P B T . . #"
                     +"# # # # # # # # #"
                 }
 
@@ -61,37 +57,6 @@ class RunePlayerInfoCommand(
 
                 val infoContents =
                     mapOf(
-                        'L' to
-                            InfoItemData(
-                                displayName = "レベル",
-                                material = Material.EXPERIENCE_BOTTLE,
-                                lore =
-                                    listOf(
-                                        "",
-                                        "§7現在のレベル: §eLv${playerData.level}/Lv$maxLevel",
-                                        "",
-                                        "§7最大レベルに到達している場合、その超過分は",
-                                        "§7レベル上限が解放されたときに使用されます",
-                                        "",
-                                        "§aクリックで詳細を確認",
-                                    ),
-                                command = "level",
-                            ),
-                        'E' to
-                            InfoItemData(
-                                displayName = "経験値",
-                                material = Material.KNOWLEDGE_BOOK,
-                                lore =
-                                    listOf(
-                                        "",
-                                        "§7総経験値: §6${playerData.experience} §7Exp",
-                                        "",
-                                        "§7現在適用されている経験値の乗数: §6$multiplier §7Exp",
-                                        "",
-                                        "§aクリックで詳細を確認",
-                                    ),
-                                command = "level",
-                            ),
                         'M' to
                             InfoItemData(
                                 displayName = "ルーン",

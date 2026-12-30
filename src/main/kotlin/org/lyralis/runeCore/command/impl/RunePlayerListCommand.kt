@@ -4,16 +4,12 @@ import org.lyralis.runeCore.command.RuneCommand
 import org.lyralis.runeCore.command.annotation.PlayerOnlyCommand
 import org.lyralis.runeCore.command.register.CommandResult
 import org.lyralis.runeCore.command.register.RuneCommandContext
-import org.lyralis.runeCore.domain.experience.ExperienceCalculator
-import org.lyralis.runeCore.domain.player.PlayerService
 import org.lyralis.runeCore.gui.getCachedPlayerHead
 import org.lyralis.runeCore.gui.template.showPaginatedGui
 import org.lyralis.runeCore.gui.toCommandResult
 
 @PlayerOnlyCommand
-class RunePlayerListCommand(
-    private val playerService: PlayerService,
-) : RuneCommand {
+class RunePlayerListCommand : RuneCommand {
     override val name = "playerlist"
     override val description = "サーバーに接続しているプレイヤーの一覧を表示します"
     override val aliases = listOf("list", "plist", "players")
@@ -34,12 +30,9 @@ class RunePlayerListCommand(
                 items(onlinePlayers)
 
                 render { player ->
-                    val level = playerService.getLevel(player.uniqueId)
                     player.getCachedPlayerHead {
                         displayName = player.name
                         lore {
-                            +""
-                            +"§7レベル: §e$level §7/ §e${ExperienceCalculator.getMaxLevel()}"
                             +""
                             +"§8UUID: §7${player.uniqueId}"
                             +"§8Ping値: §7${player.ping}ms"
